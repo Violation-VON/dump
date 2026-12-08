@@ -1,5 +1,6 @@
 import type { SearchIndex } from "./types.ts";
 import { collator, esc, isNative, typeUrl } from "./shared.ts";
+import { initChangelog } from "./changelog.ts";
 
 interface Search {
   idx: SearchIndex;
@@ -281,6 +282,13 @@ main.addEventListener("scroll", () => {
 let displayedPage = location.pathname + location.search;
 let navigation: AbortController | undefined;
 
+function mountChangelog() {
+  initChangelog(main, () => {
+    displayedPage = location.pathname + location.search;
+  });
+}
+mountChangelog();
+
 async function navigate(url: URL, push: boolean, scrollTop?: number) {
   navigation?.abort();
 
@@ -336,6 +344,7 @@ async function navigate(url: URL, push: boolean, scrollTop?: number) {
     if (push) history.pushState({ scrollTop: 0 }, "", url.href);
     displayedPage = url.pathname + url.search;
     if (url.hash) location.replace(url.href);
+    mountChangelog();
 
     markCurrent();
 
