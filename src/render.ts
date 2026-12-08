@@ -9,7 +9,7 @@ import { esc, isNative, pkgUrl, typeUrl } from "./shared.ts";
 import type { History, MemberChange } from "./changes.ts";
 import { LastChanges, lastChangeUrl, type Transition } from "./last-changed.ts";
 import { cardFrame } from "./social-card.ts";
-import { FOCUS, MEMBER, MEMBER_ROW, ROW } from "./reference-style.ts";
+import { FOCUS, LINK_DECORATION, MEMBER, MEMBER_ROW, ROW } from "./reference-style.ts";
 
 export interface TypeEntry {
   i: number;
@@ -36,9 +36,9 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const label = (p: string) => p || "(none)";
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-const LINK = `text-azure-700 hover:underline dark:text-azure-300 ${FOCUS}`;
+const LINK = `text-azure-700 ${LINK_DECORATION} dark:text-azure-300 ${FOCUS}`;
 const LINKS =
-  "[&_a]:text-azure-700 [&_a]:hover:underline dark:[&_a]:text-azure-300 [&_a]:focus-visible:outline-2 [&_a]:focus-visible:outline-offset-1 [&_a]:focus-visible:outline-azure-700 dark:[&_a]:focus-visible:outline-azure-300";
+  "[&_a]:text-azure-700 dark:[&_a]:text-azure-300 [&_a]:focus-visible:outline-2 [&_a]:focus-visible:outline-offset-1 [&_a]:focus-visible:outline-azure-700 dark:[&_a]:focus-visible:outline-azure-300";
 const MUTED = "text-steel-700 dark:text-steel-600";
 const HEADING =
   "mt-6.5 rounded-t-sm bg-ink-300 px-2.5 py-1.5 text-sm font-bold text-white dark:bg-ink-400 dark:text-steel-200";
@@ -89,7 +89,7 @@ export class Renderer {
     label = "Last changed in",
   ): string {
     if (!transition) return "";
-    return `<a class="hover:underline ${FOCUS}" title="${esc(`${label} ${transition.to}`)}" href="${esc(lastChangeUrl(transition, path, member))}">${esc(transition.to)}</a>`;
+    return `<a class="${LINK_DECORATION} ${FOCUS}" title="${esc(`${label} ${transition.to}`)}" href="${esc(lastChangeUrl(transition, path, member))}">${esc(transition.to)}</a>`;
   }
 
   private versionCell(
@@ -452,7 +452,7 @@ export class Renderer {
       const names = (list: { 0: string }[], suffix: string) =>
         list
           .map((x) =>
-            `<a href="${esc(typeUrl(a.path, x[0] + suffix))}">${esc(x[0])}</a>`
+            `<a class="${LINK_DECORATION}" href="${esc(typeUrl(a.path, x[0] + suffix))}">${esc(x[0])}</a>`
           )
           .join(", ");
       h +=

@@ -14,11 +14,11 @@ import {
 import type { Page } from "./render.ts";
 import { detectRenames, type DisplayMember } from "./member-renames.ts";
 import { cardFrame } from "./social-card.ts";
-import { FOCUS, MEMBER, MEMBER_ROW, ROW } from "./reference-style.ts";
+import { FOCUS, LINK_DECORATION, MEMBER, MEMBER_ROW, ROW } from "./reference-style.ts";
 import { collator, esc, isNative, pkgUrl, typeUrl } from "./shared.ts";
 
 // Match the reference renderer's typography, tables, and focus states.
-const LINK = `text-azure-700 hover:underline dark:text-azure-300 ${FOCUS}`;
+const LINK = `text-azure-700 ${LINK_DECORATION} dark:text-azure-300 ${FOCUS}`;
 const MUTED = "text-steel-700 dark:text-steel-600";
 const HEADING =
   "mt-6.5 rounded-t-sm bg-ink-300 px-2.5 py-1.5 text-sm font-bold text-white dark:bg-ink-400 dark:text-steel-200";
@@ -45,8 +45,10 @@ function icon(name: keyof typeof ICON_PATHS, classes = "size-4"): string {
 }
 
 const arrow = () => `<span class="sr-only"> to </span>${icon("arrow", "inline-block size-[1em] align-[-0.125em]")}`;
-const ADDED = "text-green-800 no-underline dark:text-green-300 [&_a]:text-inherit [&_a]:no-underline";
-const REMOVED = "text-red-800 line-through dark:text-red-300 [&_a]:text-inherit";
+const ADDED_COLOR = "text-green-800 dark:text-green-300";
+const REMOVED_COLOR = "text-red-800 dark:text-red-300";
+const ADDED = `${ADDED_COLOR} no-underline [&_a]:text-inherit`;
+const REMOVED = `${REMOVED_COLOR} line-through [&_a]:text-inherit`;
 const CATEGORY = {
   parent: "Inheritance",
   field: "Field summary",
@@ -360,9 +362,10 @@ function changeLabel(change: { before: unknown; after: unknown; oldName?: string
 }
 
 function indexButton(label: string, action: "package" | "type" | "overview", value: string, links: ReferenceLinks, kind: "Added" | "Removed" | "Modified" = "Modified"): string {
-  const style = kind === "Added" ? `${ADDED} ${FOCUS}` : kind === "Removed" ? `${REMOVED} ${FOCUS}` : LINK;
+  const style = kind === "Added" ? `${ADDED_COLOR} ${LINK_DECORATION} ${FOCUS}` : kind === "Removed" ? `${REMOVED_COLOR} ${LINK_DECORATION} ${FOCUS}` : LINK;
+  const content = kind === "Removed" ? `<del class="line-through">${esc(label)}</del>` : esc(label);
   const selection = action === "type" ? { pkg: packageOf(value), path: value } : { pkg: action === "package" ? value : null, path: null };
-  return `<a href="${esc(links.href(selection))}" class="${style} cursor-pointer text-left" data-change-action="${action}" data-value="${esc(value)}">${esc(label)}</a>`;
+  return `<a href="${esc(links.href(selection))}" class="${style} cursor-pointer text-left" data-change-action="${action}" data-value="${esc(value)}">${content}</a>`;
 }
 
 function table(title: string, headings: [string, string][], rows: string, id = ""): string {
@@ -413,8 +416,10 @@ function searchResults(packages: ChangedPackage[], query: string, links: Referen
       const href = links.href({ pkg, path: type.path }, anchor);
       const name = changedName(member);
       const label = member.category === "method" ? `${name}()` : name;
-      const style = status(member) === "Removed" ? `${REMOVED} ${FOCUS}` : LINK;
-      memberRows.push(`<tr class="${ROW}"><td class="${KIND_CELL}">${esc(member.category)}</td><td class="${CELL}"><a class="${style} font-bold" href="${esc(href)}" data-change-action="type" data-value="${esc(type.path)}" data-anchor="${esc(anchor)}">${label}</a><span class="block text-xs ${MUTED}">${typeLink(type.path, links)} · ${esc(packageLabel(pkg))}</span></td><td class="${STATUS_CELL}">${changeLabel(member)}</td></tr>`);
+      const removed = status(member) === "Removed";
+      const style = removed ? `${REMOVED_COLOR} ${LINK_DECORATION} ${FOCUS}` : LINK;
+      const content = removed ? `<del class="line-through">${label}</del>` : label;
+      memberRows.push(`<tr class="${ROW}"><td class="${KIND_CELL}">${esc(member.category)}</td><td class="${CELL}"><a class="${style} font-bold" href="${esc(href)}" data-change-action="type" data-value="${esc(type.path)}" data-anchor="${esc(anchor)}">${content}</a><span class="block text-xs ${MUTED}">${typeLink(type.path, links)} · ${esc(packageLabel(pkg))}</span></td><td class="${STATUS_CELL}">${changeLabel(member)}</td></tr>`);
     }
   }
   const sections = (typeRows.length ? table(`Classes, structs and enums (${number(typeRows.length)})`, [["Kind", KIND_CELL], ["Name", CELL], ["Status", STATUS_CELL], ["Changes", NUM]], typeRows.join("")) : "") +
@@ -468,7 +473,7 @@ function memberRows(member: DisplayMember, offsets: boolean, links: ReferenceLin
   const alias = oldName === undefined ? "" : ` data-member-alias="${esc(`${category}-${oldName}`)}"`;
   const nameHtml = changedName(member);
   const anchor = `<a class="${MEMBER}" href="${esc(links.href({ pkg: packageOf(path), path }, id))}" data-change-action="member" data-value="${esc(id)}">${nameHtml}</a>`;
-  const row = `<tr id="${esc(id)}" data-changelog-member${alias} class="${MEMBER_ROW}${!whole && after === null ? ` ${REMOVED} [&_td]:line-through [&_a]:line-through` : ""}">`;
+  const row = `<tr id="${esc(id)}" data-changelog-member${alias} class="${MEMBER_ROW}${!whole && after === null ? ` ${REMOVED} [&_td]:line-through` : ""}">`;
   if (category === "field") {
     const a = fieldParts(before, oldName ?? name), b = fieldParts(after, name);
     if ((before === null || a) && (after === null || b)) {
