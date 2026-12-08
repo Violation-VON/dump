@@ -6,6 +6,10 @@ import {
   type TypeDesc,
 } from "./types.ts";
 import { esc, isNative, pkgUrl, typeUrl } from "./shared.ts";
+import type { History, MemberChange } from "./changes.ts";
+import { LastChanges, lastChangeUrl, type Transition } from "./last-changed.ts";
+import { cardFrame } from "./social-card.ts";
+import { FOCUS, MEMBER, MEMBER_ROW, ROW } from "./reference-style.ts";
 
 export interface TypeEntry {
   i: number;
@@ -32,8 +36,6 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const label = (p: string) => p || "(none)";
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-const FOCUS =
-  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-azure-700 dark:focus-visible:outline-azure-300";
 const LINK = `text-azure-700 hover:underline dark:text-azure-300 ${FOCUS}`;
 const LINKS =
   "[&_a]:text-azure-700 [&_a]:hover:underline dark:[&_a]:text-azure-300 [&_a]:focus-visible:outline-2 [&_a]:focus-visible:outline-offset-1 [&_a]:focus-visible:outline-azure-700 dark:[&_a]:focus-visible:outline-azure-300";
@@ -42,27 +44,25 @@ const HEADING =
   "mt-6.5 rounded-t-sm bg-ink-300 px-2.5 py-1.5 text-sm font-bold text-white dark:bg-ink-400 dark:text-steel-200";
 const BOX =
   "overflow-x-auto border border-t-0 border-steel-500 dark:border-ink-500";
-const ROW =
-  "border-t border-steel-500 first:border-t-0 even:bg-steel-50 dark:border-ink-500 dark:even:bg-ink-900";
 const TYPE_CELL = "w-px whitespace-nowrap px-2.5 py-1.25 text-right align-top";
 const CELL = "px-2.5 py-1.25 align-top";
 const DIM_CELL = `w-px whitespace-nowrap px-2.5 py-1.25 align-top ${MUTED}`;
-const MEMBER =
-  `font-bold ${FOCUS} before:mr-0.5 before:text-steel-700 dark:before:text-steel-600 before:opacity-0 before:content-['#'] hover:underline group-hover:before:opacity-100 group-[:target]:before:opacity-100`;
-const MEMBER_ROW = `group target:bg-straw-100 dark:target:bg-straw-900 ${ROW}`;
 
 export class Renderer {
   public readonly types: TypeEntry[];
   public readonly packages: string[];
   private readonly children = new Map<number, TypeEntry[]>();
   private readonly pkgTypes: TypeEntry[][];
+  private readonly lastChanges: LastChanges;
 
   public constructor(
     private readonly meta: Meta,
     private readonly members: Record<number, Members>,
     private readonly name: string,
     private readonly version: string,
+    history: History = { schema: 1, changes: [] },
   ) {
+    this.lastChanges = new LastChanges(history);
     this.packages = meta.pk;
     this.types = meta.t.map(([n, pk, sup, st], i) => ({
       i,
@@ -80,6 +80,40 @@ export class Renderer {
         this.children.get(c.sup)!.push(c);
       }
     }
+  }
+
+  private changeLink(
+    transition: Transition | undefined,
+    path: string,
+    member?: Pick<MemberChange, "category" | "name">,
+    label = "Last changed in",
+  ): string {
+    if (!transition) return "";
+    return `<a class="hover:underline ${FOCUS}" title="${esc(`${label} ${transition.to}`)}" href="${esc(lastChangeUrl(transition, path, member))}">${esc(transition.to)}</a>`;
+  }
+
+  private versionCell(
+    transition: Transition | undefined,
+    path: string,
+    member?: Pick<MemberChange, "category" | "name">,
+  ): string {
+    return `<td class="${DIM_CELL} text-right">${this.changeLink(transition, path, member)}</td>`;
+  }
+
+  private typeHistory(path: string): string {
+    const added = this.lastChanges.added.get(path);
+    const last = this.lastChanges.types.get(path);
+    const parts: string[] = [];
+    if (added) parts.push(`Added in ${this.changeLink(added, path, undefined, "Added in")}`);
+    if (last && last.to !== added?.to) {
+      parts.push(`Last changed in ${this.changeLink(last, path)}`);
+    }
+    return parts.length ? `<p class="mb-3.5 text-sm ${MUTED}">${parts.join(" · ")}</p>` : "";
+  }
+
+  private memberVersionCell(path: string, category: MemberChange["category"], name: string): string {
+    const member = { category, name };
+    return this.versionCell(this.lastChanges.member(path, member), path, member);
   }
 
   public home(): Page {
@@ -122,6 +156,7 @@ export class Renderer {
   }
 
   private pkgTable(title: string, list: [string, number][]): string {
+    const showVersions = list.some(([p]) => this.lastChanges.packages.has(p));
     return `<h2 class="${HEADING}">${title} (${list.length})</h2><div class="${BOX}"><table class="w-full font-mono text-sm">` +
       list
         .map(
@@ -130,7 +165,7 @@ export class Renderer {
               esc(pkgUrl(p))
             }">${
               esc(label(p))
-            }</a></td><td class="${DIM_CELL}">${n.toLocaleString()}</td></tr>`,
+            }</a></td>${showVersions ? this.versionCell(this.lastChanges.packages.get(p), p) : ""}<td class="${DIM_CELL}">${n.toLocaleString()}</td></tr>`,
         )
         .join("") +
       "</table></div>";
@@ -152,6 +187,7 @@ export class Renderer {
   public pkg(i: number): Page {
     const pkg = this.meta.pk[i];
     const list = this.pkgTypes[i];
+    const showVersions = list.some((c) => this.lastChanges.types.has(c.path));
     const structs = list.filter((c) => c.kind === Kind.Struct).length;
     const enums = list.filter((c) => c.kind === Kind.Enum).length;
     return {
@@ -178,6 +214,7 @@ export class Renderer {
               `<tr class="${ROW}"><td class="${TYPE_CELL}">${
                 KINDS[c.kind].name
               }</td><td class="${CELL}">${this.link(c)}</td>` +
+              (showVersions ? this.versionCell(this.lastChanges.types.get(c.path), c.path) : "") +
               `<td class="${DIM_CELL}">${
                 this.types[c.sup]
                   ? `extends ${this.link(this.types[c.sup])}`
@@ -217,6 +254,7 @@ export class Renderer {
       `<h1 class="mb-3.5 font-serif text-3xl font-bold">${
         cap(KINDS[c.kind].name)
       } ${esc(c.name)}</h1>` +
+      this.typeHistory(c.path) +
       `<pre class="overflow-auto border border-steel-500 bg-steel-50 px-3.5 py-2.5 font-mono text-sm dark:border-ink-500 dark:bg-ink-900">${tree}</pre>`;
     if (kids.length) {
       h += `<div class="my-2.5 font-serif text-sm"><b>${
@@ -225,6 +263,7 @@ export class Renderer {
       h += kids.length > 60 ? ` and ${kids.length - 60} more</div>` : "</div>";
     }
     if (mm.f.length) {
+      const showVersions = mm.f.some(([name]) => this.lastChanges.member(c.path, { category: "field", name }));
       h +=
         `<h2 class="${HEADING}">Field summary</h2><div class="${BOX}"><table class="w-full font-mono text-sm">${
           mm.f
@@ -237,7 +276,7 @@ export class Renderer {
                 }</td>` +
                 `<td class="${CELL}"><a class="${MEMBER}" href="${
                   esc(typeUrl(c.path, n))
-                }">${esc(n)}</a></td><td class="${DIM_CELL}">${
+                }">${esc(n)}</a></td>${showVersions ? this.memberVersionCell(c.path, "field", n) : ""}<td class="${DIM_CELL}">${
                   this.hex(o)
                 }</td></tr>`,
             )
@@ -245,6 +284,7 @@ export class Renderer {
         }</table></div>`;
     }
     if (mm.m.length) {
+      const showVersions = mm.m.some(([name]) => this.lastChanges.member(c.path, { category: "method", name }));
       h +=
         `<h2 class="${HEADING}">Method summary</h2><div class="${BOX}"><table class="w-full font-mono text-sm">${
           mm.m
@@ -260,12 +300,13 @@ export class Renderer {
                 }">${esc(n)}</a>` +
                 `(${
                   ps.map(([pn, pt]) => `${this.tstr(pt)} ${esc(pn)}`).join(", ")
-                })</td></tr>`,
+                })</td>${showVersions ? this.memberVersionCell(c.path, "method", n) : ""}</tr>`,
             )
             .join("")
         }</table></div>`;
     }
     if (mm.v?.length) {
+      const showVersions = mm.v.some(([name]) => this.lastChanges.member(c.path, { category: "value", name }));
       h +=
         `<h2 class="${HEADING}">Values</h2><div class="${BOX}"><table class="w-full font-mono text-sm">${
           mm.v
@@ -277,7 +318,7 @@ export class Renderer {
                   esc(v)
                 }</td><td class="${CELL}"><a class="${MEMBER}" href="${
                   esc(typeUrl(c.path, n))
-                }">${esc(n)}</a></td></tr>`,
+                }">${esc(n)}</a></td>${showVersions ? this.memberVersionCell(c.path, "value", n) : ""}</tr>`,
             )
             .join("")
         }</table></div>`;
@@ -330,7 +371,7 @@ export class Renderer {
       s.length > n ? `${s.slice(0, n - 1)}…` : s;
     const mono = "ui-monospace, Menlo, Consolas, monospace";
     const grey = "#5b6678";
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300"><path fill="#f4f6f9" d="M0 0h600v300H0z"/><g transform="translate(24 24)">` +
+    return cardFrame(this.name, this.version,
       (pkg
         ? `<text y="12" fill="#0a4ea3" font-family="${mono}" font-size="14">${
           esc(cut(pkg, 64))
@@ -345,8 +386,7 @@ export class Renderer {
         ? `<text x="42" y="80" fill="${grey}" font-family="Arial, sans-serif" font-size="16">extends <tspan font-family="${mono}">${
           esc(cut(parent, 46))
         }</tspan></text>`
-        : "") +
-      `<g font-family="Arial, sans-serif" transform="translate(0 220)">` +
+        : ""),
       stats
         .map(([n, text], i) =>
           `<text x="${
@@ -355,13 +395,8 @@ export class Renderer {
             i * 60
           }" y="20" fill="${grey}" font-size="13">${text}</text>`
         )
-        .join("") +
-      `<text x="552" y="-2" fill="${grey}" font-size="19" font-weight="700" text-anchor="end">${
-        esc(this.name)
-      }</text>` +
-      `<text x="552" y="20" fill="${grey}" font-size="13" text-anchor="end">The Isle: Evrima <tspan font-family="${mono}">${
-        esc(this.version)
-      }</tspan></text></g></g><path fill="#4f6d8f" d="M0 284h600v16H0z"/></svg>`;
+        .join(""),
+    );
   }
 
   private get game(): string {

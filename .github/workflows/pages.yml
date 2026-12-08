@@ -6,6 +6,7 @@ on:
     paths:
       - UE4SS_ObjectDump.txt
       - VERSION
+      - changes.json
       - src/**
       - vite.config.ts
       - scripts/**

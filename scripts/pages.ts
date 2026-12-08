@@ -2,8 +2,10 @@ import { join } from "node:path";
 import { xxhash128 } from "hash-wasm";
 import Mustache from "mustache";
 import { type Page, Renderer } from "../src/render.ts";
+import { type ChangelogData, type History, composeChanges, requireCurrent } from "../src/changes.ts";
+import { changesPage } from "../src/render-changes.ts";
 import { esc, pkgUrl, typeUrl } from "../src/shared.ts";
-import type { Members, Meta } from "../src/types.ts";
+import { KINDS, type Members, type Meta } from "../src/types.ts";
 import { write as writeFile } from "./write.ts";
 
 const DATA = "src/data";
@@ -42,7 +44,27 @@ const members: Record<number, Members> = JSON.parse(
   await Deno.readTextFile(`${DATA}/members.json`),
 );
 
-const site = new Renderer(meta, members, NAME, stamp.version);
+const history: History = JSON.parse(await Deno.readTextFile("changes.json"));
+const versions = requireCurrent(history, stamp.version);
+if (history.changes.length) {
+  composeChanges(history, versions[0], versions.at(-1)!);
+}
+const site = new Renderer(meta, members, NAME, stamp.version, history);
+const current = new Set(site.types.map((type) => type.path));
+const currentParents = Object.fromEntries(site.types.flatMap((type) => {
+  const parent = site.types[type.sup];
+  return parent ? [[type.path, parent.path]] : [];
+}));
+const currentKinds = Object.fromEntries(site.types.map((type) => [type.path, KINDS[type.kind].name]));
+const historyData: ChangelogData = {
+  history,
+  currentVersion: stamp.version,
+  currentPaths: [...current].sort(),
+  currentParents,
+  currentKinds,
+};
+const historyJson = JSON.stringify(historyData);
+const historyUrl = `assets/changelog-${await assetHash(historyJson)}.json`;
 
 interface Entry {
   file: string;
@@ -53,6 +75,11 @@ interface Entry {
 function* pages(): Generator<Entry> {
   yield { file: "index.html", url: "", page: site.home() };
   yield { file: "404.html", url: null, page: site.notFound() };
+  yield {
+    file: "changes.html",
+    url: "changes",
+    page: changesPage(history, NAME, stamp.version, current, historyUrl, currentParents, currentKinds),
+  };
   for (let i = 0; i < site.packages.length; i++) {
     const url = pkgUrl(site.packages[i]);
     yield { file: `${decodeURIComponent(url)}.html`, url, page: site.pkg(i) };
@@ -74,6 +101,7 @@ async function assetHash(text: string): Promise<string> {
 }
 
 const write = (path: string, text: string) => writeFile(join(OUT, path), text);
+await write(historyUrl, historyJson);
 
 function breadcrumbs(crumbs: Page["crumbs"]): string {
   if (!siteUrl || !crumbs.length) return "";
