@@ -1,6 +1,7 @@
 import type { SearchIndex } from "./types.ts";
 import { collator, esc, isNative, typeUrl } from "./shared.ts";
 import { initChangelog } from "./changelog.ts";
+import { LINK_DECORATION } from "./reference-style.ts";
 
 interface Search {
   idx: SearchIndex;
@@ -28,7 +29,7 @@ const navigationProgress = document.querySelector<HTMLElement>(
 )!;
 
 const ITEM =
-  "group block truncate focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-azure-700 dark:focus-visible:outline-azure-300 px-3 py-px max-md:py-1.5 max-md:text-base hover:bg-steel-300 aria-[current]:bg-steel-300 aria-[current]:font-bold dark:hover:bg-ink-600 dark:aria-[current]:bg-ink-600";
+  `group block truncate ${LINK_DECORATION} focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-azure-700 dark:focus-visible:outline-azure-300 px-3 py-px max-md:py-1.5 max-md:text-base hover:bg-steel-300 aria-[current]:bg-steel-300 aria-[current]:font-bold dark:hover:bg-ink-600 dark:aria-[current]:bg-ink-600`;
 const BADGE =
   "mr-1.5 inline-block w-4 rounded-xs bg-steel-300 text-center text-xs max-md:w-5 max-md:text-sm group-aria-[current]:bg-white dark:bg-ink-600 dark:group-aria-[current]:bg-ink-950 text-steel-700 dark:text-steel-600";
 const SIDEBAR_HEADING =
