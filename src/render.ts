@@ -124,6 +124,14 @@ export class Renderer {
     const other = sizes.filter(([p]) => !isNative(p));
     const structs = this.types.filter((c) => c.kind === Kind.Struct).length;
     const enums = this.types.filter((c) => c.kind === Kind.Enum).length;
+    const stats: [number, string][] = [
+      [this.types.length - structs - enums, "classes"],
+      [structs, "structs"],
+      [enums, "enums"],
+      [this.meta.counts.fields, "fields"],
+      [this.meta.counts.methods, "methods"],
+      [this.meta.counts.values, "enum values"],
+    ];
     return {
       title: "",
       description:
@@ -131,7 +139,19 @@ export class Renderer {
       indexable: true,
       icon: "E",
       crumbs: [],
-      card: null,
+      card: cardFrame(
+        this.name,
+        this.version,
+        '<rect x="0" y="30" width="32" height="32" rx="6" fill="#e3e9f2"/>' +
+          '<g transform="translate(6 37)" fill="none" stroke="#5b6678" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3C7 0 3 0 1 1.5V17c3-1.5 6-1 9 2 3-3 6-3.5 9-2V1.5C17 0 13 0 10 3Z"/><path d="M10 3v16"/></g>' +
+          '<text x="42" y="55" fill="#000" font-family="Arial, sans-serif" font-size="25" font-weight="700">The Isle: Evrima Server Object Reference</text>' +
+          '<text x="42" y="80" fill="#5b6678" font-family="Arial, sans-serif" font-size="16">Search the UE4SS object dump, explore inheritance and signatures,</text>' +
+          '<text x="42" y="101" fill="#5b6678" font-family="Arial, sans-serif" font-size="16">and compare changes across server versions.</text>' +
+          stats.map(([n, text], i) =>
+            `<text x="${i * 94}" y="154" fill="#000" font-family="Arial, sans-serif" font-size="20" font-weight="500">${n.toLocaleString("en-US")}</text>` +
+            `<text x="${i * 94}" y="174" fill="#5b6678" font-family="Arial, sans-serif" font-size="13">${esc(text)}</text>`
+          ).join(""),
+      ),
       main:
         `<div class="max-w-prose text-pretty"><h1 class="mb-3.5 font-serif text-3xl font-bold">${
           esc(this.name)
