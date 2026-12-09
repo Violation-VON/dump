@@ -686,7 +686,7 @@ export function changesPage(
     : `<p class="my-4 font-serif">No version comparisons have been recorded yet.</p>`;
   return {
     title: "Changelog",
-    description: "Compare any recorded versions of the Evrima server object dump.",
+    description: "Compare declarations across The Isle: Evrima server versions to identify added, removed, renamed, and modified types and members.",
     main: `<section id="changelog" data-history-url="${esc(dataUrl)}">${header}` + '<p id="change-status" role="status" class="my-2 text-sm" hidden></p><p id="change-announcement" role="status" class="sr-only"></p>' +
       `<div id="change-results" aria-busy="false">${comparison}</div></section>`,
     crumbs: [[name, ""], ["Changelog", "changes"]],

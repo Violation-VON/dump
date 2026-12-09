@@ -144,9 +144,9 @@ export class Renderer {
         this.version,
         '<rect x="0" y="30" width="32" height="32" rx="6" fill="#e3e9f2"/>' +
           '<g transform="translate(6 37)" fill="none" stroke="#5b6678" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3C7 0 3 0 1 1.5V17c3-1.5 6-1 9 2 3-3 6-3.5 9-2V1.5C17 0 13 0 10 3Z"/><path d="M10 3v16"/></g>' +
-          '<text x="42" y="55" fill="#000" font-family="Arial, sans-serif" font-size="25" font-weight="700">The Isle: Evrima Server Object Reference</text>' +
-          '<text x="42" y="80" fill="#5b6678" font-family="Arial, sans-serif" font-size="16">Search the UE4SS object dump, explore inheritance and signatures,</text>' +
-          '<text x="42" y="101" fill="#5b6678" font-family="Arial, sans-serif" font-size="16">and compare changes across server versions.</text>' +
+          '<text x="42" y="55" fill="#000" font-family="Arial, sans-serif" font-size="25" font-weight="700">The Isle: Evrima Object Reference</text>' +
+          '<text x="42" y="80" fill="#5b6678" font-family="Arial, sans-serif" font-size="16">Explore types, inheritance, fields, and method signatures,</text>' +
+          '<text x="42" y="101" fill="#5b6678" font-family="Arial, sans-serif" font-size="16">and compare declarations across server versions.</text>' +
           stats.map(([n, text], i) =>
             `<text x="${i * 94}" y="154" fill="#000" font-family="Arial, sans-serif" font-size="20" font-weight="500">${n.toLocaleString("en-US")}</text>` +
             `<text x="${i * 94}" y="174" fill="#5b6678" font-family="Arial, sans-serif" font-size="13">${esc(text)}</text>`
@@ -193,7 +193,7 @@ export class Renderer {
 
   public notFound(): Page {
     return {
-      title: "Not found",
+      title: "Page not found",
       description: "",
       indexable: false,
       icon: "E",
@@ -212,9 +212,9 @@ export class Renderer {
     const enums = list.filter((c) => c.kind === Kind.Enum).length;
     return {
       title: `${label(pkg)} package`,
-      description: `${this.game} documentation of package ${
+      description: `Classes, structs, and enums in the ${
         label(pkg)
-      }: its classes, structs and enums.`,
+      } package of ${this.game}.`,
       indexable: true,
       icon: "P",
       crumbs: [[this.name, ""], [label(pkg), pkgUrl(pkg)]],
@@ -345,7 +345,7 @@ export class Renderer {
     }
     if (!mm.f.length && !mm.m.length && !mm.v?.length) {
       h +=
-        `<p class="my-4 font-serif ${MUTED}">Nothing declared on this type.</p>`;
+        `<p class="my-4 font-serif ${MUTED}">No members declared directly on this type.</p>`;
     }
     const parent = this.types[c.sup];
     const kind = KINDS[c.kind].name;
@@ -357,9 +357,9 @@ export class Renderer {
     }
     return {
       title: `${c.name} ${kind} (${pkg})`,
-      description: `${this.game} documentation of ${kind} ${c.name}${
-        pkg ? ` in package ${pkg}` : ""
-      }${parent ? `, which extends ${parent.name}` : ""}.`,
+      description: `Reference for the ${c.name} ${kind}${
+        pkg ? ` in ${pkg}` : ""
+      }${parent ? `, extending ${parent.name}` : ""}, as exposed by ${this.game}.`,
       indexable: mm.f.length + mm.m.length + (mm.v?.length ?? 0) > 0,
       icon: KINDS[c.kind].letter,
       crumbs: [
@@ -420,7 +420,7 @@ export class Renderer {
   }
 
   private get game(): string {
-    return `The Isle: Evrima server ${this.version}`;
+    return `The Isle: Evrima’s dedicated server version ${this.version}`;
   }
 
   private membersOf(c: TypeEntry): Members {
