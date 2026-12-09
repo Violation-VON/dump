@@ -1,0 +1,182 @@
+import MarkdownIt from "markdown-it";
+import type { MemberDocumentation } from "../src/documentation.ts";
+// @ts-types="npm:@types/sanitize-html@^2.16.2"
+import sanitizeHtml from "sanitize-html";
+
+function allowedLink(href: string): boolean {
+  // Only explicit HTTP(S) destinations. No relative, protocol-relative,
+  // executable, local-file or credential-bearing URLs.
+  if (!/^https?:\/\//i.test(href)) return false;
+  try {
+    const url = new URL(href);
+    return (url.protocol === "https:" || url.protocol === "http:") &&
+      !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+const markdown = new MarkdownIt({ html: false });
+markdown.validateLink = allowedLink;
+// Keep image parsing enabled so image syntax is consumed, not turned into
+// a link to the image. Never emit an image or load a remote resource.
+markdown.renderer.rules.image = () => "";
+
+/** Render untrusted wiki Markdown to an allowlisted HTML fragment. */
+export function renderWikiMarkdown(source: string): string {
+  if (!source.trim()) return "";
+  return sanitizeWikiHtml(markdown.render(source));
+}
+
+function sanitizeWikiHtml(html: string): string {
+  return sanitizeHtml(html, {
+    allowedTags: [
+      "p", "br", "hr", "h1", "h2", "h3", "h4", "h5", "h6", "strong", "em",
+      "s", "del", "blockquote", "pre", "code", "ul", "ol", "li", "table",
+      "thead", "tbody", "tr", "th", "td", "a", "span",
+    ],
+    allowedAttributes: { a: ["href", "title", "rel"], ol: ["start"] },
+    allowedSchemes: ["http", "https"],
+    allowProtocolRelative: false,
+    transformTags: {
+      a: (_tag, attrs) => {
+        if (!attrs.href || !allowedLink(attrs.href)) {
+          return { tagName: "span", attribs: {} };
+        }
+        return {
+          tagName: "a",
+          attribs: {
+            href: attrs.href,
+            ...(attrs.title === undefined ? {} : { title: attrs.title }),
+            rel: "ugc nofollow",
+          },
+        };
+      },
+    },
+  }).trim();
+}
+
+interface ParsedMember {
+  name: string;
+  documentation: MemberDocumentation;
+  params: { name: string; description: string }[];
+  returns?: string;
+  hasMethodSections: boolean;
+  issues: string[];
+}
+
+/** Split declaration Markdown at top-level H2 headings, with optional method sections. */
+export function renderWikiDeclaration(source: string) {
+  const env = {};
+  const tokens = markdown.parse(source, env);
+  const render = (start: number, end: number) =>
+    sanitizeWikiHtml(markdown.renderer.render(tokens.slice(start, end), markdown.options, env));
+
+  let description = "";
+  const members: ParsedMember[] = [];
+  let name: string | undefined;
+  let start = 0;
+  const parseParams = (start: number, end: number, member: ParsedMember) => {
+    // Params consists of unordered list items; nested lists belong to the item.
+    for (let i = start; i < end; i++) {
+      const token = tokens[i];
+      if (token.level === 0 && token.type !== "bullet_list_open" && token.type !== "bullet_list_close") {
+        member.issues.push("Params must be an unordered list");
+        return;
+      }
+    }
+    for (let i = start; i < end; i++) {
+      if (tokens[i].type !== "list_item_open" || tokens[i].level !== 1) continue;
+      const first = i + 1;
+      let last = first;
+      while (last < end && !(tokens[last].type === "list_item_close" && tokens[last].level === 1)) last++;
+      i = last;
+      const inline = tokens[first + 1];
+      const children = inline?.children;
+      const identifier = children?.[0];
+      if (tokens[first]?.type !== "paragraph_open" || inline?.type !== "inline" ||
+        identifier?.type !== "code_inline" || !identifier.content) {
+        member.issues.push("expected a Params item of the form `name` description");
+        continue;
+      }
+      // Remove the name and leading whitespace, preserving the description's Markdown.
+      inline.children = children!.slice(1);
+      const firstChild = inline.children[0];
+      if (firstChild?.type === "text") {
+        firstChild.content = firstChild.content.trimStart();
+        if (!firstChild.content) inline.children.shift();
+      } else if (firstChild?.type === "softbreak" || firstChild?.type === "hardbreak") {
+        inline.children.shift();
+      }
+      // Lift tight-list paragraphs out of their hidden state before rendering the item body.
+      for (let j = first; j < last; j++) {
+        if (tokens[j].level === 2 &&
+          (tokens[j].type === "paragraph_open" || tokens[j].type === "paragraph_close")) {
+          tokens[j].hidden = false;
+        }
+      }
+      const description = render(inline.children.length ? first : first + 3, last);
+      member.params.push({ name: identifier.content, description });
+    }
+  };
+
+  const finish = (end: number) => {
+    if (name === undefined) {
+      description = render(start, end);
+      return;
+    }
+
+    const member: ParsedMember = {
+      name,
+      documentation: { summary: "" },
+      params: [],
+      hasMethodSections: false,
+      issues: [],
+    };
+    const sections: { name: "Params" | "Returns"; start: number; end: number }[] = [];
+    let descriptionEnd = end;
+    for (let i = start; i < end; i++) {
+      const token = tokens[i];
+      if (token.type !== "heading_open" || token.tag !== "h3" || token.level !== 0) continue;
+      const heading = tokens[i + 1].content.trim();
+      if (heading !== "Params" && heading !== "Returns") continue;
+      if (sections.length) sections[sections.length - 1].end = i;
+      else descriptionEnd = i;
+      sections.push({ name: heading, start: i + 3, end });
+      i += 2;
+    }
+    member.hasMethodSections = sections.length > 0;
+    const html = render(start, descriptionEnd);
+    for (let i = start; i < descriptionEnd; i++) {
+      if (tokens[i].type === "paragraph_open" && tokens[i].level === 0) {
+        member.documentation.summary = render(i, i + 3);
+        break;
+      }
+    }
+    if (html !== member.documentation.summary) member.documentation.detail = html;
+
+    for (const sectionName of ["Params", "Returns"] as const) {
+      const matching = sections.filter((section) => section.name === sectionName);
+      if (matching.length > 1) {
+        member.issues.push(`duplicate ${sectionName} heading`);
+        continue;
+      }
+      const section = matching[0];
+      if (!section) continue;
+      if (sectionName === "Params") parseParams(section.start, section.end, member);
+      else member.returns = render(section.start, section.end);
+    }
+    members.push(member);
+  };
+
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (token.type !== "heading_open" || token.tag !== "h2" || token.level !== 0) continue;
+    finish(i);
+    name = tokens[i + 1].content.trim();
+    i += 2; // The heading's inline token and closing token.
+    start = i + 1;
+  }
+  finish(tokens.length);
+  return { description, members };
+}

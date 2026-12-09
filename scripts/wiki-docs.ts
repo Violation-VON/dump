@@ -1,0 +1,160 @@
+import { join } from "node:path";
+import { KINDS, type Members, type Meta } from "../src/types.ts";
+import type { MemberDocumentation } from "../src/documentation.ts";
+import { renderWikiDeclaration, renderWikiMarkdown } from "./wiki-markdown.ts";
+
+const MAX_PAGE_BYTES = 64 * 1024;
+const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
+
+export async function loadWikiDescriptions(
+  meta: Meta,
+  members: Record<number, Members>,
+  directory = ".wiki",
+) {
+  const packageDocs = new Map<string, string>();
+  const typeDocs = new Map<string, string>();
+  const memberDocs = new Map<string, Map<string, MemberDocumentation>>();
+  const targets = new Map<string, { path: string; docs: Map<string, string>; index?: number } | null>();
+  const add = (kind: string, path: string, docs: Map<string, string>, index?: number) => {
+    const file = `${kind}-${path.replace(/^\//, "").replaceAll("/", ".")}.md`;
+    if (targets.has(file)) targets.set(file, null);
+    else targets.set(file, { path, docs, index });
+  };
+  for (const pkg of meta.pk) add("Package", pkg, packageDocs);
+  for (const [index, [name, pk, , kind]] of meta.t.entries()) {
+    const path = meta.pk[pk] ? `${meta.pk[pk]}.${name}` : name;
+    const category = KINDS[kind].name;
+    add(category[0].toUpperCase() + category.slice(1), path, typeDocs, index);
+  }
+
+  let stat: Deno.FileInfo;
+  try {
+    stat = await Deno.lstat(directory);
+  } catch (e) {
+    if (e instanceof Deno.errors.NotFound) return { packageDocs, typeDocs, memberDocs };
+    throw e;
+  }
+  if (!stat.isDirectory || stat.isSymlink) {
+    throw new Error("Wiki checkout must be a real directory.");
+  }
+
+  let total = 0;
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  for await (const entry of Deno.readDir(directory)) {
+    if (!/^(Package|Class|Struct|Enum)-.*\.md$/.test(entry.name)) continue;
+    const warn = (reason: string) =>
+      console.warn(`Wiki: ignoring ${JSON.stringify(entry.name)} (${reason}).`);
+    if (!targets.has(entry.name)) {
+      warn("unknown declaration");
+      continue;
+    }
+    const target = targets.get(entry.name);
+    if (!target) {
+      warn("ambiguous declaration");
+      continue;
+    }
+    if (!entry.isFile || entry.isSymlink) {
+      warn("not a regular file");
+      continue;
+    }
+    const file = join(directory, entry.name);
+    const info = await Deno.lstat(file);
+    if (!info.isFile || info.isSymlink || info.size > MAX_PAGE_BYTES) {
+      warn("not a regular file or exceeds 64 KiB");
+      continue;
+    }
+    const bytes = await Deno.readFile(file);
+    if (bytes.length > MAX_PAGE_BYTES) {
+      warn("exceeds 64 KiB");
+      continue;
+    }
+    total += bytes.length;
+    if (total > MAX_TOTAL_BYTES) throw new Error("Wiki documentation exceeds 8 MiB.");
+    let source: string;
+    try {
+      source = decoder.decode(bytes);
+    } catch (e) {
+      if (!(e instanceof TypeError)) throw e;
+      warn("invalid UTF-8");
+      continue;
+    }
+    if (target.index === undefined) {
+      const html = renderWikiMarkdown(source);
+      if (html) target.docs.set(target.path, html);
+      continue;
+    }
+
+    const parsed = renderWikiDeclaration(source);
+    if (parsed.description) target.docs.set(target.path, parsed.description);
+    if (!parsed.members.length) continue;
+
+    const declared = members[target.index];
+    const names = new Map<string, number>();
+    for (const list of [declared?.f, declared?.m, declared?.v]) {
+      for (const [name] of list ?? []) names.set(name, (names.get(name) ?? 0) + 1);
+    }
+    const methods = new Map((declared?.m ?? []).map((method) => [method[0], method] as const));
+    const seen = new Set<string>();
+    const docs = new Map<string, MemberDocumentation>();
+    for (const { name, documentation, params, returns, hasMethodSections, issues } of parsed.members) {
+      const warnMember = (reason: string) =>
+        console.warn(`Wiki: ignoring member ${JSON.stringify(name)} in ${JSON.stringify(entry.name)} (${reason}).`);
+      if (seen.has(name)) {
+        docs.delete(name);
+        warnMember("duplicate heading");
+        continue;
+      }
+      seen.add(name);
+      const count = names.get(name) ?? 0;
+      if (count !== 1) {
+        warnMember(count ? "ambiguous member" : "unknown member");
+        continue;
+      }
+      const method = methods.get(name);
+      const warnSection = (reason: string) =>
+        console.warn(`Wiki: ignoring method documentation in ${JSON.stringify(entry.name)}, member ${JSON.stringify(name)} (${reason}).`);
+      if (hasMethodSections && !method) {
+        warnSection("Params and Returns are only valid for methods");
+      } else if (method) {
+        for (const issue of issues) warnSection(issue);
+        const names = new Map<string, number>();
+        for (const [param] of method[2]) names.set(param, (names.get(param) ?? 0) + 1);
+        const seen = new Set<string>();
+        const accepted = new Map<string, string>();
+        for (const param of params) {
+          if (seen.has(param.name)) {
+            accepted.delete(param.name);
+            warnSection(`duplicate parameter ${JSON.stringify(param.name)}`);
+            continue;
+          }
+          seen.add(param.name);
+          if (names.get(param.name) !== 1) {
+            warnSection(`unknown or ambiguous parameter ${JSON.stringify(param.name)}`);
+            continue;
+          }
+          if (param.description) accepted.set(param.name, param.description);
+        }
+        if (accepted.size) {
+          documentation.params = new Map();
+          for (const [param] of method[2]) {
+            const description = accepted.get(param);
+            if (description) documentation.params.set(param, description);
+          }
+        }
+        if (returns) {
+          if (method[1]) documentation.returns = returns;
+          else warnSection("Returns is not valid for a void method");
+        }
+      }
+      if (documentation.summary || documentation.detail || documentation.params?.size || documentation.returns) {
+        docs.set(name, documentation);
+      }
+    }
+    if (docs.size) memberDocs.set(target.path, docs);
+  }
+  console.log(`Loaded ${packageDocs.size} package descriptions.`);
+  console.log(`Loaded ${typeDocs.size} class, struct and enum descriptions.`);
+  const memberCount = [...memberDocs.values()].reduce((sum, docs) => sum + docs.size, 0);
+  console.log(`Loaded ${memberCount} member descriptions.`);
+  return { packageDocs, typeDocs, memberDocs };
+}
