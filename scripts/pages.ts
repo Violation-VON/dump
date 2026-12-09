@@ -13,7 +13,7 @@ const OUT = "dist";
 const SITEMAP_LIMIT = 50_000;
 const XML = '<?xml version="1.0" encoding="UTF-8"?>';
 const NS = "http://www.sitemaps.org/schemas/sitemap/0.9";
-const NAME = "Evrima Object Dump";
+const NAME = "Evrima Object Reference";
 
 Mustache.escape = esc;
 
