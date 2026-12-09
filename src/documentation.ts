@@ -2,4 +2,6 @@
 export interface MemberDocumentation {
   summary: string;
   detail?: string;
+  params?: Map<string, string>;
+  returns?: string;
 }

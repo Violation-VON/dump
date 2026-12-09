@@ -406,13 +406,13 @@ export class Renderer {
     docs: Map<string, MemberDocumentation> | undefined,
   ): string {
     const link = (name: string, id: string) =>
-      `<a class="${MEMBER}" href="${esc(typeUrl(c.path, id))}">${esc(name)}</a>`;
+      `<a class="${MEMBER} text-base" href="${esc(typeUrl(c.path, id))}">${esc(name)}</a>`;
     const entry = (
       name: string,
       id: string,
       signature: string,
       category: MemberChange["category"],
-      offset?: number,
+      { offset, sections = "" }: { offset?: number; sections?: string } = {},
     ) => {
       const documentation = docs?.get(name);
       const detail = documentation?.detail ?? documentation?.summary;
@@ -426,7 +426,9 @@ export class Renderer {
       if (last && last.to !== added?.to) {
         metadata.push(`Last changed in ${this.changeLink(last, c.path, member)}`);
       }
-      return `<section id="${esc(id)}" class="group ${ROW} px-2.5 py-3">` +
+      const body = (detail ? `<div class="${DOCS_PROSE}">${detail}</div>` : "") + sections;
+      return `<section id="${esc(id)}" class="group rounded-md border border-steel-500 dark:border-ink-500">` +
+        `<header class="${body ? "rounded-t-md border-b border-steel-500 dark:border-ink-500" : "rounded-md"} bg-steel-100 px-3 py-2.5 dark:bg-ink-800">` +
         `<div class="flex items-start gap-3"><h3 class="min-w-0 font-mono text-sm wrap-anywhere">${signature}</h3>` +
         (offset !== undefined
           ? `<span class="ml-auto shrink-0 font-mono text-xs ${MUTED}" title="Offset">${this.hex(offset)}</span>`
@@ -434,17 +436,18 @@ export class Renderer {
         (metadata.length
           ? `<p class="mt-1 font-mono text-sm ${MUTED}">${metadata.join(" · ")}</p>`
           : "") +
-        (detail ? `<div class="mt-2 ${DOCS_PROSE}">${detail}</div>` : "") +
+        "</header>" +
+        (body ? `<div class="px-3 py-3 [&>:first-child]:mt-0">${body}</div>` : "") +
         "</section>";
     };
     const group = (title: string, entries: string[]) =>
       entries.length
-        ? `<h2 class="${HEADING}">${title}</h2><div class="${BOX}">${entries.join("")}</div>`
+        ? `<h2 class="mt-8 mb-4 border-b border-steel-500 pb-2 font-serif text-xl font-bold dark:border-ink-500">${title}</h2><div class="space-y-5">${entries.join("")}</div>`
         : "";
 
     const fields: string[] = [];
     for (const [name, type, offset] of members.f) {
-      fields.push(entry(name, name, `${this.tstr(type)} ${link(name, name)}`, "field", offset));
+      fields.push(entry(name, name, `${this.tstr(type)} ${link(name, name)}`, "field", { offset }));
     }
     const methods: string[] = [];
     for (const [name, returns, params] of members.m) {
@@ -452,7 +455,25 @@ export class Renderer {
       const signature = `${returns ? this.tstr(returns) : "void"} ${link(name, id)}(${
         params.map(([pn, pt]) => `${this.tstr(pt)} ${esc(pn)}`).join(", ")
       })`;
-      methods.push(entry(name, id, signature, "method"));
+      const documentation = docs?.get(name);
+      let sections = "";
+      if (documentation?.params?.size) {
+        const entries = params.flatMap(([param, type]) => {
+          const description = documentation.params?.get(param);
+          return description
+            ? [`<div><dt class="font-mono text-sm wrap-anywhere">${this.tstr(type)} <b>${esc(param)}</b></dt>` +
+              `<dd class="mt-1 ml-4 ${DOCS_PROSE}">${description}</dd></div>`]
+            : [];
+        });
+        if (entries.length) {
+          sections += `<h4 class="mt-3 mb-1 text-sm font-bold">Params</h4><dl class="space-y-2">${entries.join("")}</dl>`;
+        }
+      }
+      if (returns && documentation?.returns) {
+        sections += `<h4 class="mt-3 mb-1 text-sm font-bold wrap-anywhere">Returns <span class="ml-2 font-mono font-normal">${this.tstr(returns)}</span></h4>` +
+          `<div class="ml-4 ${DOCS_PROSE}">${documentation.returns}</div>`;
+      }
+      methods.push(entry(name, id, signature, "method", { sections }));
     }
     const values: string[] = [];
     for (const [name, value] of members.v ?? []) {

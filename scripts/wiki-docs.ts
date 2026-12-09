@@ -93,9 +93,10 @@ export async function loadWikiDescriptions(
     for (const list of [declared?.f, declared?.m, declared?.v]) {
       for (const [name] of list ?? []) names.set(name, (names.get(name) ?? 0) + 1);
     }
+    const methods = new Map((declared?.m ?? []).map((method) => [method[0], method] as const));
     const seen = new Set<string>();
     const docs = new Map<string, MemberDocumentation>();
-    for (const { name, documentation } of parsed.members) {
+    for (const { name, documentation, params, returns, hasMethodSections, issues } of parsed.members) {
       const warnMember = (reason: string) =>
         console.warn(`Wiki: ignoring member ${JSON.stringify(name)} in ${JSON.stringify(entry.name)} (${reason}).`);
       if (seen.has(name)) {
@@ -109,7 +110,45 @@ export async function loadWikiDescriptions(
         warnMember(count ? "ambiguous member" : "unknown member");
         continue;
       }
-      if (documentation.summary || documentation.detail) docs.set(name, documentation);
+      const method = methods.get(name);
+      const warnSection = (reason: string) =>
+        console.warn(`Wiki: ignoring method documentation in ${JSON.stringify(entry.name)}, member ${JSON.stringify(name)} (${reason}).`);
+      if (hasMethodSections && !method) {
+        warnSection("Params and Returns are only valid for methods");
+      } else if (method) {
+        for (const issue of issues) warnSection(issue);
+        const names = new Map<string, number>();
+        for (const [param] of method[2]) names.set(param, (names.get(param) ?? 0) + 1);
+        const seen = new Set<string>();
+        const accepted = new Map<string, string>();
+        for (const param of params) {
+          if (seen.has(param.name)) {
+            accepted.delete(param.name);
+            warnSection(`duplicate parameter ${JSON.stringify(param.name)}`);
+            continue;
+          }
+          seen.add(param.name);
+          if (names.get(param.name) !== 1) {
+            warnSection(`unknown or ambiguous parameter ${JSON.stringify(param.name)}`);
+            continue;
+          }
+          if (param.description) accepted.set(param.name, param.description);
+        }
+        if (accepted.size) {
+          documentation.params = new Map();
+          for (const [param] of method[2]) {
+            const description = accepted.get(param);
+            if (description) documentation.params.set(param, description);
+          }
+        }
+        if (returns) {
+          if (method[1]) documentation.returns = returns;
+          else warnSection("Returns is not valid for a void method");
+        }
+      }
+      if (documentation.summary || documentation.detail || documentation.params?.size || documentation.returns) {
+        docs.set(name, documentation);
+      }
     }
     if (docs.size) memberDocs.set(target.path, docs);
   }
