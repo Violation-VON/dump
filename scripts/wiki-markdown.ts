@@ -1,4 +1,5 @@
 import MarkdownIt from "markdown-it";
+import type { MemberDocumentation } from "../src/documentation.ts";
 // @ts-types="npm:@types/sanitize-html@^2.16.2"
 import sanitizeHtml from "sanitize-html";
 
@@ -63,13 +64,31 @@ export function renderWikiDeclaration(source: string) {
     sanitizeWikiHtml(markdown.renderer.render(tokens.slice(start, end), markdown.options, env));
 
   let description = "";
-  const members: { name: string; description: string }[] = [];
+  const members: { name: string; documentation: MemberDocumentation }[] = [];
   let name: string | undefined;
   let start = 0;
   const finish = (end: number) => {
     const html = render(start, end);
-    if (name === undefined) description = html;
-    else members.push({ name, description: html });
+    if (name === undefined) {
+      description = html;
+      return;
+    }
+
+    let summary = "";
+    for (let i = start; i < end; i++) {
+      if (tokens[i].type === "paragraph_open" && tokens[i].level === 0) {
+        // A paragraph has an inline token and a closing token.
+        summary = render(i, i + 3);
+        break;
+      }
+    }
+    members.push({
+      name,
+      documentation: {
+        summary,
+        ...(html !== summary ? { detail: html } : {}),
+      },
+    });
   };
 
   for (let i = 0; i < tokens.length; i++) {

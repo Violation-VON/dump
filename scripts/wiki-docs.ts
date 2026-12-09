@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { KINDS, type Members, type Meta } from "../src/types.ts";
+import type { MemberDocumentation } from "../src/documentation.ts";
 import { renderWikiDeclaration, renderWikiMarkdown } from "./wiki-markdown.ts";
 
 const MAX_PAGE_BYTES = 64 * 1024;
@@ -12,7 +13,7 @@ export async function loadWikiDescriptions(
 ) {
   const packageDocs = new Map<string, string>();
   const typeDocs = new Map<string, string>();
-  const memberDocs = new Map<string, Map<string, string>>();
+  const memberDocs = new Map<string, Map<string, MemberDocumentation>>();
   const targets = new Map<string, { path: string; docs: Map<string, string>; index?: number } | null>();
   const add = (kind: string, path: string, docs: Map<string, string>, index?: number) => {
     const file = `${kind}-${path.replace(/^\//, "").replaceAll("/", ".")}.md`;
@@ -93,8 +94,8 @@ export async function loadWikiDescriptions(
       for (const [name] of list ?? []) names.set(name, (names.get(name) ?? 0) + 1);
     }
     const seen = new Set<string>();
-    const docs = new Map<string, string>();
-    for (const { name, description } of parsed.members) {
+    const docs = new Map<string, MemberDocumentation>();
+    for (const { name, documentation } of parsed.members) {
       const warnMember = (reason: string) =>
         console.warn(`Wiki: ignoring member ${JSON.stringify(name)} in ${JSON.stringify(entry.name)} (${reason}).`);
       if (seen.has(name)) {
@@ -108,7 +109,7 @@ export async function loadWikiDescriptions(
         warnMember(count ? "ambiguous member" : "unknown member");
         continue;
       }
-      if (description) docs.set(name, description);
+      if (documentation.summary || documentation.detail) docs.set(name, documentation);
     }
     if (docs.size) memberDocs.set(target.path, docs);
   }

@@ -12,6 +12,7 @@ export class LastChanges {
   public readonly types = new Map<string, Transition>();
   public readonly added = new Map<string, Transition>();
   private readonly members = new Map<string, Map<string, Transition>>();
+  private readonly addedMembers = new Map<string, Map<string, Transition>>();
 
   public constructor(history: History) {
     for (const change of history.changes) {
@@ -20,8 +21,10 @@ export class LastChanges {
         // Record the addition of the current incarnation, not the baseline.
         if (type.before === null && type.after !== null) {
           this.added.set(type.path, transition);
+          this.addedMembers.delete(type.path);
         } else if (type.after === null) {
           this.added.delete(type.path);
+          this.addedMembers.delete(type.path);
         }
         let changed = type.before !== type.after;
         for (const member of type.members) {
@@ -31,7 +34,15 @@ export class LastChanges {
           changed = true;
           let map = this.members.get(type.path);
           if (!map) this.members.set(type.path, map = new Map());
-          map.set(memberKey(member), transition);
+          const key = memberKey(member);
+          map.set(key, transition);
+          if (before === null && after !== null && type.after !== null) {
+            let added = this.addedMembers.get(type.path);
+            if (!added) this.addedMembers.set(type.path, added = new Map());
+            added.set(key, transition);
+          } else if (after === null) {
+            this.addedMembers.get(type.path)?.delete(key);
+          }
         }
         if (!changed) continue;
         const dot = type.path.lastIndexOf(".");
@@ -39,6 +50,10 @@ export class LastChanges {
         this.types.set(type.path, transition);
       }
     }
+  }
+
+  public memberAdded(path: string, member: Member): Transition | undefined {
+    return this.addedMembers.get(path)?.get(memberKey(member));
   }
 
   public member(path: string, member: Member): Transition | undefined {
