@@ -4,11 +4,12 @@
     "update": "deno run --allow-read --allow-write=. --allow-run=git --v8-flags=--max-old-space-size=6144 scripts/update.ts",
     "changes": "deno run --allow-read --allow-write=. --v8-flags=--max-old-space-size=6144 scripts/changes.ts",
     "data": "deno run --allow-read --allow-write=src/data --v8-flags=--max-old-space-size=6144 scripts/data.ts",
+    "wiki": "deno run --allow-read=.wiki --allow-run=git scripts/wiki.ts",
     "bundle": "vite build",
-    "pages": "deno run --allow-read=src/data,dist,VERSION,changes.json --allow-write=dist --allow-env=GITHUB_SHA,GITHUB_REPOSITORY,SITE_URL,INDEXNOW_KEY --v8-flags=--max-old-space-size=6144 scripts/pages.ts",
+    "pages": "deno run --allow-read=src/data,dist,VERSION,changes.json,.wiki --allow-write=dist --allow-env=GITHUB_SHA,GITHUB_REPOSITORY,SITE_URL,INDEXNOW_KEY,TERM,NO_COLOR,FORCE_COLOR,CI --v8-flags=--max-old-space-size=6144 scripts/pages.ts",
     "indexnow": "deno run --allow-read=dist --allow-net=api.indexnow.org --allow-env=VERCEL_ENV,INDEXNOW_KEY scripts/indexnow.ts",
     "build": {
-      "command": "deno task bundle && deno task pages",
+      "command": "deno task wiki && deno task bundle && deno task pages",
       "dependencies": ["data"]
     },
     "preview": "vite preview"
@@ -17,7 +18,10 @@
   "imports": {
     "hash-wasm": "npm:hash-wasm@^4.13.0",
     "html-minifier-terser": "npm:html-minifier-terser@^7.2.0",
+    "markdown-it": "npm:markdown-it@^15.0.3",
     "mustache": "npm:mustache@^4.2.0",
+    "sanitize-html": "npm:sanitize-html@^2.18.2",
+    "@tailwindcss/typography": "npm:@tailwindcss/typography@^0.5.20",
     "@tailwindcss/vite": "npm:@tailwindcss/vite@^4.3.5",
     "tailwindcss": "npm:tailwindcss@^4.3.5",
     "vite": "npm:vite@^8.4.1"

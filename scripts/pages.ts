@@ -6,6 +6,7 @@ import { type ChangelogData, type History, composeChanges, requireCurrent } from
 import { changesPage } from "../src/render-changes.ts";
 import { esc, pkgUrl, typeUrl } from "../src/shared.ts";
 import { KINDS, type Members, type Meta } from "../src/types.ts";
+import { loadWikiDescriptions } from "./wiki-docs.ts";
 import { write as writeFile } from "./write.ts";
 
 const DATA = "src/data";
@@ -49,7 +50,18 @@ const versions = requireCurrent(history, stamp.version);
 if (history.changes.length) {
   composeChanges(history, versions[0], versions.at(-1)!);
 }
-const site = new Renderer(meta, members, NAME, stamp.version, history);
+
+const { packageDocs, typeDocs } = await loadWikiDescriptions(meta);
+
+const site = new Renderer(
+  meta,
+  members,
+  NAME,
+  stamp.version,
+  history,
+  packageDocs,
+  typeDocs,
+);
 const current = new Set(site.types.map((type) => type.path));
 const currentParents = Object.fromEntries(site.types.flatMap((type) => {
   const parent = site.types[type.sup];

@@ -48,6 +48,15 @@ const TYPE_CELL = "w-px whitespace-nowrap px-2.5 py-1.25 text-right align-top";
 const CELL = "px-2.5 py-1.25 align-top";
 const DIM_CELL = `w-px whitespace-nowrap px-2.5 py-1.25 align-top ${MUTED}`;
 
+// Shared typography; spacing and size are set at each call site.
+const DOCS_PROSE =
+  "prose text-pretty font-serif dark:prose-invert wrap-anywhere " +
+  "prose-a:text-azure-700 dark:prose-a:text-azure-300 prose-a:underline " +
+  "prose-a:decoration-current/50 prose-a:decoration-dotted " +
+  "prose-a:hover:decoration-current prose-a:hover:decoration-solid " +
+  "prose-a:focus-visible:outline-2 prose-a:focus-visible:outline-offset-1 " +
+  "prose-a:focus-visible:outline-azure-700 dark:prose-a:focus-visible:outline-azure-300";
+
 export class Renderer {
   public readonly types: TypeEntry[];
   public readonly packages: string[];
@@ -61,6 +70,9 @@ export class Renderer {
     private readonly name: string,
     private readonly version: string,
     history: History = { schema: 1, changes: [] },
+    // These maps contain sanitised HTML fragments produced by the wiki loader.
+    private readonly packageDocs = new Map<string, string>(),
+    private readonly typeDocs = new Map<string, string>(),
   ) {
     this.lastChanges = new LastChanges(history);
     this.packages = meta.pk;
@@ -179,14 +191,15 @@ export class Renderer {
     const showVersions = list.some(([p]) => this.lastChanges.packages.has(p));
     return `<h2 class="${HEADING}">${title} (${list.length})</h2><div class="${BOX}"><table class="w-full font-mono text-sm">` +
       list
-        .map(
-          ([p, n]) =>
-            `<tr class="${ROW}"><td class="${CELL}"><a class="${LINK}" href="${
-              esc(pkgUrl(p))
-            }">${
-              esc(label(p))
-            }</a></td>${showVersions ? this.versionCell(this.lastChanges.packages.get(p), p) : ""}<td class="${DIM_CELL}">${n.toLocaleString()}</td></tr>`,
-        )
+        .map(([p, n]) => {
+          const description = this.packageDocs.get(p);
+          return `<tr class="${ROW}"><td class="${CELL} w-px whitespace-nowrap"><a class="${LINK}" href="${
+            esc(pkgUrl(p))
+          }">${esc(label(p))}</a></td>` +
+            `<td class="${CELL} w-full">${
+              description ? `<div class="${DOCS_PROSE} prose-sm leading-5 min-w-64">${description}</div>` : ""
+            }</td>${showVersions ? this.versionCell(this.lastChanges.packages.get(p), p) : ""}<td class="${DIM_CELL}">${n.toLocaleString()}</td></tr>`;
+        })
         .join("") +
       "</table></div>";
   }
@@ -206,6 +219,7 @@ export class Renderer {
 
   public pkg(i: number): Page {
     const pkg = this.meta.pk[i];
+    const description = this.packageDocs.get(pkg);
     const list = this.pkgTypes[i];
     const showVersions = list.some((c) => this.lastChanges.types.has(c.path));
     const structs = list.filter((c) => c.kind === Kind.Struct).length;
@@ -227,20 +241,20 @@ export class Renderer {
         `<div class="wrap-anywhere font-mono text-sm ${MUTED}">Package</div><h1 class="mb-3.5 font-serif text-3xl font-bold">${
           esc(label(pkg))
         }</h1>` +
+        (description ? `<div class="my-4 ${DOCS_PROSE}">${description}</div>` : "") +
         `<h2 class="${HEADING}">Classes, structs and enums (${list.length.toLocaleString()})</h2><div class="${BOX}"><table class="w-full font-mono text-sm">` +
         list
-          .map(
-            (c) =>
-              `<tr class="${ROW}"><td class="${TYPE_CELL}">${
-                KINDS[c.kind].name
-              }</td><td class="${CELL}">${this.link(c)}</td>` +
+          .map((c) => {
+            const description = this.typeDocs.get(c.path);
+            return `<tr class="${ROW}"><td class="${TYPE_CELL}">${
+              KINDS[c.kind].name
+            }</td><td class="${CELL} w-px whitespace-nowrap">${this.link(c)}</td>` +
+              `<td class="${CELL} w-full">${
+                description ? `<div class="${DOCS_PROSE} prose-sm leading-5 min-w-64">${description}</div>` : ""
+              }</td>` +
               (showVersions ? this.versionCell(this.lastChanges.types.get(c.path), c.path) : "") +
-              `<td class="${DIM_CELL}">${
-                this.types[c.sup]
-                  ? `extends ${this.link(this.types[c.sup])}`
-                  : ""
-              }</td></tr>`,
-          )
+              "</tr>";
+          })
           .join("") +
         "</table></div>",
     };
@@ -270,6 +284,7 @@ export class Renderer {
       `<div class="wrap-anywhere font-mono text-sm ${MUTED}"><a class="${LINK}" href="${
         esc(pkgUrl(pkg))
       }">${esc(label(pkg))}</a></div>`;
+    const description = this.typeDocs.get(c.path);
     h +=
       `<h1 class="mb-3.5 font-serif text-3xl font-bold">${
         cap(KINDS[c.kind].name)
@@ -282,6 +297,7 @@ export class Renderer {
       }:</b> ${kids.slice(0, 60).map((k) => this.link(k)).join(", ")}`;
       h += kids.length > 60 ? ` and ${kids.length - 60} more</div>` : "</div>";
     }
+    if (description) h += `<div class="my-4 ${DOCS_PROSE}">${description}</div>`;
     if (mm.f.length) {
       const showVersions = mm.f.some(([name]) => this.lastChanges.member(c.path, { category: "field", name }));
       h +=
