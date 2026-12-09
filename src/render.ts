@@ -10,7 +10,7 @@ import type { History, MemberChange } from "./changes.ts";
 import { LastChanges, lastChangeUrl, type Transition } from "./last-changed.ts";
 import { cardFrame } from "./social-card.ts";
 import { FOCUS, LINK_DECORATION, MEMBER, ROW } from "./reference-style.ts";
-import type { MemberDocumentation } from "./documentation.ts";
+import type { DeclarationDocumentation, MemberDocumentation } from "./documentation.ts";
 
 const MEMBER_LINK = `font-bold ${FOCUS} ${LINK_DECORATION}`;
 
@@ -66,6 +66,10 @@ function descriptionCell(description: string | undefined): string {
   }</td>`;
 }
 
+function metadataDescription(summary: string, context: string): string {
+  return `${summary}${/[.!?…]$/u.test(summary) ? " " : ". "}${context}`;
+}
+
 export class Renderer {
   public readonly types: TypeEntry[];
   public readonly packages: string[];
@@ -79,9 +83,9 @@ export class Renderer {
     private readonly name: string,
     private readonly version: string,
     history: History = { schema: 1, changes: [] },
-    // These maps contain sanitised HTML fragments produced by the wiki loader.
-    private readonly packageDocs = new Map<string, string>(),
-    private readonly typeDocs = new Map<string, string>(),
+    // HTML fragments are sanitised by the wiki loader; summaries are plain text.
+    private readonly packageDocs = new Map<string, DeclarationDocumentation>(),
+    private readonly typeDocs = new Map<string, DeclarationDocumentation>(),
     private readonly memberDocs = new Map<string, Map<string, MemberDocumentation>>(),
   ) {
     this.lastChanges = new LastChanges(history);
@@ -206,7 +210,7 @@ export class Renderer {
           return `<tr class="${ROW}"><td class="${CELL} w-px whitespace-nowrap"><a class="${LINK}" href="${
             esc(pkgUrl(p))
           }">${esc(label(p))}</a></td>` +
-            descriptionCell(description) +
+            descriptionCell(description?.html) +
             `${showVersions ? this.versionCell(this.lastChanges.packages.get(p), p) : ""}<td class="${DIM_CELL}">${n.toLocaleString()}</td></tr>`;
         })
         .join("") +
@@ -235,9 +239,9 @@ export class Renderer {
     const enums = list.filter((c) => c.kind === Kind.Enum).length;
     return {
       title: `${label(pkg)} package`,
-      description: `Classes, structs, and enums in the ${
-        label(pkg)
-      } package of ${this.game}.`,
+      description: description?.summaryText
+        ? metadataDescription(description.summaryText, `Package ${label(pkg)}. The Isle: Evrima.`)
+        : `Classes, structs, and enums in the ${label(pkg)} package of ${this.game}.`,
       indexable: true,
       icon: "P",
       crumbs: [[this.name, ""], [label(pkg), pkgUrl(pkg)]],
@@ -250,7 +254,7 @@ export class Renderer {
         `<div class="wrap-anywhere font-mono text-sm ${MUTED}">Package</div><h1 class="mb-3.5 font-serif text-3xl font-bold">${
           esc(label(pkg))
         }</h1>` +
-        (description ? `<div class="my-4 ${DOCS_PROSE}">${description}</div>` : "") +
+        (description?.html ? `<div class="my-4 ${DOCS_PROSE}">${description.html}</div>` : "") +
         `<h2 class="${HEADING}">Classes, structs and enums (${list.length.toLocaleString()})</h2><div class="${BOX}"><table class="w-full font-mono text-sm">` +
         list
           .map((c) => {
@@ -258,7 +262,7 @@ export class Renderer {
             return `<tr class="${ROW}"><td class="${TYPE_CELL}">${
               KINDS[c.kind].name
             }</td><td class="${CELL} w-px whitespace-nowrap">${this.link(c)}</td>` +
-              descriptionCell(description) +
+              descriptionCell(description?.html) +
               (showVersions ? this.versionCell(this.lastChanges.types.get(c.path), c.path) : "") +
               "</tr>";
           })
@@ -304,7 +308,7 @@ export class Renderer {
       }:</b> ${kids.slice(0, 60).map((k) => this.link(k)).join(", ")}`;
       h += kids.length > 60 ? ` and ${kids.length - 60} more</div>` : "</div>";
     }
-    if (description) h += `<div class="my-4 ${DOCS_PROSE}">${description}</div>`;
+    if (description?.html) h += `<div class="my-4 ${DOCS_PROSE}">${description.html}</div>`;
     const memberDocs = this.memberDocs.get(c.path);
     if (mm.f.length) {
       const showDocs = mm.f.some(([name]) => memberDocs?.get(name)?.summary);
@@ -378,10 +382,14 @@ export class Renderer {
     }
     return {
       title: `${c.name} ${kind} (${pkg})`,
-      description: `Reference for the ${c.name} ${kind}${
-        pkg ? ` in ${pkg}` : ""
-      }${parent ? `, extending ${parent.name}` : ""}, as exposed by ${this.game}.`,
-      indexable: mm.f.length + mm.m.length + (mm.v?.length ?? 0) > 0,
+      description: description?.summaryText
+        ? metadataDescription(description.summaryText, `${cap(kind)}${
+          pkg ? ` in ${pkg}` : ""
+        }${parent ? `, extending ${parent.name}` : ""}. The Isle: Evrima.`)
+        : `Reference for the ${c.name} ${kind}${
+          pkg ? ` in ${pkg}` : ""
+        }${parent ? `, extending ${parent.name}` : ""}, as exposed by ${this.game}.`,
+      indexable: !!description?.html || mm.f.length + mm.m.length + (mm.v?.length ?? 0) > 0,
       icon: KINDS[c.kind].letter,
       crumbs: [
         [this.name, ""],

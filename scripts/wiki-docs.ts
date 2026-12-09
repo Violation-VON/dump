@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { KINDS, type Members, type Meta } from "../src/types.ts";
-import type { MemberDocumentation } from "../src/documentation.ts";
-import { renderWikiDeclaration, renderWikiMarkdown } from "./wiki-markdown.ts";
+import type { DeclarationDocumentation, MemberDocumentation } from "../src/documentation.ts";
+import { renderWikiDeclaration, renderWikiDescription } from "./wiki-markdown.ts";
 
 const MAX_PAGE_BYTES = 64 * 1024;
 const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
@@ -11,11 +11,11 @@ export async function loadWikiDescriptions(
   members: Record<number, Members>,
   directory = ".wiki",
 ) {
-  const packageDocs = new Map<string, string>();
-  const typeDocs = new Map<string, string>();
+  const packageDocs = new Map<string, DeclarationDocumentation>();
+  const typeDocs = new Map<string, DeclarationDocumentation>();
   const memberDocs = new Map<string, Map<string, MemberDocumentation>>();
-  const targets = new Map<string, { path: string; docs: Map<string, string>; index?: number } | null>();
-  const add = (kind: string, path: string, docs: Map<string, string>, index?: number) => {
+  const targets = new Map<string, { path: string; docs: Map<string, DeclarationDocumentation>; index?: number } | null>();
+  const add = (kind: string, path: string, docs: Map<string, DeclarationDocumentation>, index?: number) => {
     const file = `${kind}-${path.replace(/^\//, "").replaceAll("/", ".")}.md`;
     if (targets.has(file)) targets.set(file, null);
     else targets.set(file, { path, docs, index });
@@ -79,13 +79,13 @@ export async function loadWikiDescriptions(
       continue;
     }
     if (target.index === undefined) {
-      const html = renderWikiMarkdown(source);
-      if (html) target.docs.set(target.path, html);
+      const description = renderWikiDescription(source);
+      if (description.html) target.docs.set(target.path, description);
       continue;
     }
 
     const parsed = renderWikiDeclaration(source);
-    if (parsed.description) target.docs.set(target.path, parsed.description);
+    if (parsed.description.html) target.docs.set(target.path, parsed.description);
     if (!parsed.members.length) continue;
 
     const declared = members[target.index];

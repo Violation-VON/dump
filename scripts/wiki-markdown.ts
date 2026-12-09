@@ -1,5 +1,5 @@
 import MarkdownIt from "markdown-it";
-import type { MemberDocumentation } from "../src/documentation.ts";
+import type { DeclarationDocumentation, MemberDocumentation } from "../src/documentation.ts";
 // @ts-types="npm:@types/sanitize-html@^2.16.2"
 import sanitizeHtml from "sanitize-html";
 
@@ -22,10 +22,37 @@ markdown.validateLink = allowedLink;
 // a link to the image. Never emit an image or load a remote resource.
 markdown.renderer.rules.image = () => "";
 
-/** Render untrusted wiki Markdown to an allowlisted HTML fragment. */
-export function renderWikiMarkdown(source: string): string {
-  if (!source.trim()) return "";
-  return sanitizeWikiHtml(markdown.render(source));
+/** Render a description and extract its first paragraph for metadata. */
+export function renderWikiDescription(source: string): DeclarationDocumentation {
+  const env = {};
+  return renderDescription(markdown.parse(source, env), env);
+}
+
+function renderDescription(
+  tokens: ReturnType<typeof markdown.parse>,
+  env: object,
+): DeclarationDocumentation {
+  let summaryText = "";
+  for (let i = 0; i < tokens.length; i++) {
+    if (tokens[i].type !== "paragraph_open" || tokens[i].level !== 0) continue;
+    for (const token of tokens[i + 1]?.children ?? []) {
+      switch (token.type) {
+        case "text":
+        case "code_inline":
+          summaryText += token.content;
+          break;
+        case "softbreak":
+        case "hardbreak":
+          summaryText += " ";
+          break;
+      }
+    }
+    break;
+  }
+  return {
+    html: sanitizeWikiHtml(markdown.renderer.render(tokens, markdown.options, env)),
+    summaryText: summaryText.replace(/\s+/g, " ").trim(),
+  };
 }
 
 function sanitizeWikiHtml(html: string): string {
@@ -72,7 +99,7 @@ export function renderWikiDeclaration(source: string) {
   const render = (start: number, end: number) =>
     sanitizeWikiHtml(markdown.renderer.render(tokens.slice(start, end), markdown.options, env));
 
-  let description = "";
+  let description: DeclarationDocumentation = { html: "", summaryText: "" };
   const members: ParsedMember[] = [];
   let name: string | undefined;
   let start = 0;
@@ -122,7 +149,7 @@ export function renderWikiDeclaration(source: string) {
 
   const finish = (end: number) => {
     if (name === undefined) {
-      description = render(start, end);
+      description = renderDescription(tokens.slice(start, end), env);
       return;
     }
 
