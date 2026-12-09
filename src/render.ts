@@ -135,7 +135,7 @@ export class Renderer {
     return {
       title: "",
       description:
-        `Browsable reference for the classes, structs, enums, fields and methods that Unreal Engine exposes in The Isle: Evrima’s dedicated server, generated from a UE4SS object dump.`,
+        `Reference for The Isle: Evrima’s dedicated server, covering Unreal Engine classes, structs, enums, fields, and methods extracted using UE4SS.`,
       indexable: true,
       icon: "E",
       crumbs: [],
@@ -156,12 +156,12 @@ export class Renderer {
         `<div class="max-w-prose text-pretty"><h1 class="mb-3.5 font-serif text-3xl font-bold">${
           esc(this.name)
         }</h1>` +
-        `<p class="my-4 font-serif">Browsable reference for the classes, structs, enums, fields, and methods that Unreal Engine exposes in The&nbsp;Isle:&nbsp;Evrima’s dedicated server version ${
+        `<p class="my-4 font-serif">Reference for the Unreal Engine classes, structs, enums, fields, and methods exposed by The&nbsp;Isle:&nbsp;Evrima’s dedicated server, generated from a UE4SS object dump of version ${
           esc(this.version)
-        }, generated from a UE4SS object dump.</p>` +
-        `<p class="my-4 font-serif">Classes, structs, and enums are organised into packages. The package for The&nbsp;Isle:&nbsp;Evrima itself is <a class="whitespace-nowrap ${LINK}" href="${
+        }.</p>` +
+        `<p class="my-4 font-serif">Types are organised into their respective Unreal Engine packages. Game-specific declarations can be found in <a class="whitespace-nowrap ${LINK}" href="${
           esc(pkgUrl("/Script/TheIsle"))
-        }">/Script/TheIsle</a>, and all packages are listed below.</p></div>` +
+        }">/Script/TheIsle</a>. Browse the packages below or search for individual types and members.</p></div>` +
         `<div class="mt-3 mb-2 flex flex-wrap gap-x-7 gap-y-2 text-sm"><span><b class="block text-xl">${
           (this.types.length - structs - enums).toLocaleString()
         }</b>classes</span>` +
@@ -200,7 +200,7 @@ export class Renderer {
       crumbs: [],
       card: null,
       main:
-        `<h1 class="mb-3.5 font-serif text-3xl font-bold">Not found</h1><p class="my-4 font-serif">Nothing exists at this address. <a class="${LINK}" href=".">Back to overview</a></p>`,
+        `<h1 class="mb-3.5 font-serif text-3xl font-bold">Page not found</h1><p class="my-4 font-serif">The requested page does not exist or may have been removed. <a class="${LINK}" href=".">Return to the overview</a> or search for a type or member.</p>`,
     };
   }
 
