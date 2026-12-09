@@ -24,7 +24,11 @@ markdown.renderer.rules.image = () => "";
 /** Render untrusted wiki Markdown to an allowlisted HTML fragment. */
 export function renderWikiMarkdown(source: string): string {
   if (!source.trim()) return "";
-  return sanitizeHtml(markdown.render(source), {
+  return sanitizeWikiHtml(markdown.render(source));
+}
+
+function sanitizeWikiHtml(html: string): string {
+  return sanitizeHtml(html, {
     allowedTags: [
       "p", "br", "hr", "h1", "h2", "h3", "h4", "h5", "h6", "strong", "em",
       "s", "del", "blockquote", "pre", "code", "ul", "ol", "li", "table",
@@ -49,4 +53,33 @@ export function renderWikiMarkdown(source: string): string {
       },
     },
   }).trim();
+}
+
+/** Split declaration Markdown at top-level H2 headings, retaining all other blocks. */
+export function renderWikiDeclaration(source: string) {
+  const env = {};
+  const tokens = markdown.parse(source, env);
+  const render = (start: number, end: number) =>
+    sanitizeWikiHtml(markdown.renderer.render(tokens.slice(start, end), markdown.options, env));
+
+  let description = "";
+  const members: { name: string; description: string }[] = [];
+  let name: string | undefined;
+  let start = 0;
+  const finish = (end: number) => {
+    const html = render(start, end);
+    if (name === undefined) description = html;
+    else members.push({ name, description: html });
+  };
+
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (token.type !== "heading_open" || token.tag !== "h2" || token.level !== 0) continue;
+    finish(i);
+    name = tokens[i + 1].content.trim();
+    i += 2; // The heading's inline token and closing token.
+    start = i + 1;
+  }
+  finish(tokens.length);
+  return { description, members };
 }

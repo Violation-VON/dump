@@ -51,7 +51,7 @@ if (history.changes.length) {
   composeChanges(history, versions[0], versions.at(-1)!);
 }
 
-const { packageDocs, typeDocs } = await loadWikiDescriptions(meta);
+const { packageDocs, typeDocs, memberDocs } = await loadWikiDescriptions(meta, members);
 
 const site = new Renderer(
   meta,
@@ -61,6 +61,7 @@ const site = new Renderer(
   history,
   packageDocs,
   typeDocs,
+  memberDocs,
 );
 const current = new Set(site.types.map((type) => type.path));
 const currentParents = Object.fromEntries(site.types.flatMap((type) => {

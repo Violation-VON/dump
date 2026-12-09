@@ -1,31 +1,36 @@
 import { join } from "node:path";
-import { KINDS, type Meta } from "../src/types.ts";
-import { renderWikiMarkdown } from "./wiki-markdown.ts";
+import { KINDS, type Members, type Meta } from "../src/types.ts";
+import { renderWikiDeclaration, renderWikiMarkdown } from "./wiki-markdown.ts";
 
 const MAX_PAGE_BYTES = 64 * 1024;
 const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
 
-export async function loadWikiDescriptions(meta: Meta, directory = ".wiki") {
+export async function loadWikiDescriptions(
+  meta: Meta,
+  members: Record<number, Members>,
+  directory = ".wiki",
+) {
   const packageDocs = new Map<string, string>();
   const typeDocs = new Map<string, string>();
-  const targets = new Map<string, { path: string; docs: Map<string, string> } | null>();
-  const add = (kind: string, path: string, docs: Map<string, string>) => {
+  const memberDocs = new Map<string, Map<string, string>>();
+  const targets = new Map<string, { path: string; docs: Map<string, string>; index?: number } | null>();
+  const add = (kind: string, path: string, docs: Map<string, string>, index?: number) => {
     const file = `${kind}-${path.replace(/^\//, "").replaceAll("/", ".")}.md`;
     if (targets.has(file)) targets.set(file, null);
-    else targets.set(file, { path, docs });
+    else targets.set(file, { path, docs, index });
   };
   for (const pkg of meta.pk) add("Package", pkg, packageDocs);
-  for (const [name, pk, , kind] of meta.t) {
+  for (const [index, [name, pk, , kind]] of meta.t.entries()) {
     const path = meta.pk[pk] ? `${meta.pk[pk]}.${name}` : name;
     const category = KINDS[kind].name;
-    add(category[0].toUpperCase() + category.slice(1), path, typeDocs);
+    add(category[0].toUpperCase() + category.slice(1), path, typeDocs, index);
   }
 
   let stat: Deno.FileInfo;
   try {
     stat = await Deno.lstat(directory);
   } catch (e) {
-    if (e instanceof Deno.errors.NotFound) return { packageDocs, typeDocs };
+    if (e instanceof Deno.errors.NotFound) return { packageDocs, typeDocs, memberDocs };
     throw e;
   }
   if (!stat.isDirectory || stat.isSymlink) {
@@ -72,10 +77,44 @@ export async function loadWikiDescriptions(meta: Meta, directory = ".wiki") {
       warn("invalid UTF-8");
       continue;
     }
-    const html = renderWikiMarkdown(source);
-    if (html) target.docs.set(target.path, html);
+    if (target.index === undefined) {
+      const html = renderWikiMarkdown(source);
+      if (html) target.docs.set(target.path, html);
+      continue;
+    }
+
+    const parsed = renderWikiDeclaration(source);
+    if (parsed.description) target.docs.set(target.path, parsed.description);
+    if (!parsed.members.length) continue;
+
+    const declared = members[target.index];
+    const names = new Map<string, number>();
+    for (const list of [declared?.f, declared?.m, declared?.v]) {
+      for (const [name] of list ?? []) names.set(name, (names.get(name) ?? 0) + 1);
+    }
+    const seen = new Set<string>();
+    const docs = new Map<string, string>();
+    for (const { name, description } of parsed.members) {
+      const warnMember = (reason: string) =>
+        console.warn(`Wiki: ignoring member ${JSON.stringify(name)} in ${JSON.stringify(entry.name)} (${reason}).`);
+      if (seen.has(name)) {
+        docs.delete(name);
+        warnMember("duplicate heading");
+        continue;
+      }
+      seen.add(name);
+      const count = names.get(name) ?? 0;
+      if (count !== 1) {
+        warnMember(count ? "ambiguous member" : "unknown member");
+        continue;
+      }
+      if (description) docs.set(name, description);
+    }
+    if (docs.size) memberDocs.set(target.path, docs);
   }
   console.log(`Loaded ${packageDocs.size} package descriptions.`);
   console.log(`Loaded ${typeDocs.size} class, struct and enum descriptions.`);
-  return { packageDocs, typeDocs };
+  const memberCount = [...memberDocs.values()].reduce((sum, docs) => sum + docs.size, 0);
+  console.log(`Loaded ${memberCount} member descriptions.`);
+  return { packageDocs, typeDocs, memberDocs };
 }

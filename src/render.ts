@@ -57,6 +57,12 @@ const DOCS_PROSE =
   "prose-a:focus-visible:outline-2 prose-a:focus-visible:outline-offset-1 " +
   "prose-a:focus-visible:outline-azure-700 dark:prose-a:focus-visible:outline-azure-300";
 
+function descriptionCell(description: string | undefined): string {
+  return `<td class="${CELL} w-full">${
+    description ? `<div class="${DOCS_PROSE} prose-sm leading-5 min-w-64">${description}</div>` : ""
+  }</td>`;
+}
+
 export class Renderer {
   public readonly types: TypeEntry[];
   public readonly packages: string[];
@@ -73,6 +79,7 @@ export class Renderer {
     // These maps contain sanitised HTML fragments produced by the wiki loader.
     private readonly packageDocs = new Map<string, string>(),
     private readonly typeDocs = new Map<string, string>(),
+    private readonly memberDocs = new Map<string, Map<string, string>>(),
   ) {
     this.lastChanges = new LastChanges(history);
     this.packages = meta.pk;
@@ -196,9 +203,8 @@ export class Renderer {
           return `<tr class="${ROW}"><td class="${CELL} w-px whitespace-nowrap"><a class="${LINK}" href="${
             esc(pkgUrl(p))
           }">${esc(label(p))}</a></td>` +
-            `<td class="${CELL} w-full">${
-              description ? `<div class="${DOCS_PROSE} prose-sm leading-5 min-w-64">${description}</div>` : ""
-            }</td>${showVersions ? this.versionCell(this.lastChanges.packages.get(p), p) : ""}<td class="${DIM_CELL}">${n.toLocaleString()}</td></tr>`;
+            descriptionCell(description) +
+            `${showVersions ? this.versionCell(this.lastChanges.packages.get(p), p) : ""}<td class="${DIM_CELL}">${n.toLocaleString()}</td></tr>`;
         })
         .join("") +
       "</table></div>";
@@ -249,9 +255,7 @@ export class Renderer {
             return `<tr class="${ROW}"><td class="${TYPE_CELL}">${
               KINDS[c.kind].name
             }</td><td class="${CELL} w-px whitespace-nowrap">${this.link(c)}</td>` +
-              `<td class="${CELL} w-full">${
-                description ? `<div class="${DOCS_PROSE} prose-sm leading-5 min-w-64">${description}</div>` : ""
-              }</td>` +
+              descriptionCell(description) +
               (showVersions ? this.versionCell(this.lastChanges.types.get(c.path), c.path) : "") +
               "</tr>";
           })
@@ -298,7 +302,9 @@ export class Renderer {
       h += kids.length > 60 ? ` and ${kids.length - 60} more</div>` : "</div>";
     }
     if (description) h += `<div class="my-4 ${DOCS_PROSE}">${description}</div>`;
+    const memberDocs = this.memberDocs.get(c.path);
     if (mm.f.length) {
+      const showDocs = mm.f.some(([name]) => memberDocs?.has(name));
       const showVersions = mm.f.some(([name]) => this.lastChanges.member(c.path, { category: "field", name }));
       h +=
         `<h2 class="${HEADING}">Field summary</h2><div class="${BOX}"><table class="w-full font-mono text-sm">${
@@ -310,9 +316,9 @@ export class Renderer {
                 }" class="${MEMBER_ROW}"><td class="${TYPE_CELL}">${
                   this.tstr(t)
                 }</td>` +
-                `<td class="${CELL}"><a class="${MEMBER}" href="${
+                `<td class="${CELL}${showDocs ? " w-px whitespace-nowrap" : ""}"><a class="${MEMBER}" href="${
                   esc(typeUrl(c.path, n))
-                }">${esc(n)}</a></td>${showVersions ? this.memberVersionCell(c.path, "field", n) : ""}<td class="${DIM_CELL}">${
+                }">${esc(n)}</a></td>${showDocs ? descriptionCell(memberDocs?.get(n)) : ""}${showVersions ? this.memberVersionCell(c.path, "field", n) : ""}<td class="${DIM_CELL}">${
                   this.hex(o)
                 }</td></tr>`,
             )
@@ -320,6 +326,7 @@ export class Renderer {
         }</table></div>`;
     }
     if (mm.m.length) {
+      const showDocs = mm.m.some(([name]) => memberDocs?.has(name));
       const showVersions = mm.m.some(([name]) => this.lastChanges.member(c.path, { category: "method", name }));
       h +=
         `<h2 class="${HEADING}">Method summary</h2><div class="${BOX}"><table class="w-full font-mono text-sm">${
@@ -336,12 +343,13 @@ export class Renderer {
                 }">${esc(n)}</a>` +
                 `(${
                   ps.map(([pn, pt]) => `${this.tstr(pt)} ${esc(pn)}`).join(", ")
-                })</td>${showVersions ? this.memberVersionCell(c.path, "method", n) : ""}</tr>`,
+                })</td>${showDocs ? descriptionCell(memberDocs?.get(n)) : ""}${showVersions ? this.memberVersionCell(c.path, "method", n) : ""}</tr>`,
             )
             .join("")
         }</table></div>`;
     }
     if (mm.v?.length) {
+      const showDocs = mm.v.some(([name]) => memberDocs?.has(name));
       const showVersions = mm.v.some(([name]) => this.lastChanges.member(c.path, { category: "value", name }));
       h +=
         `<h2 class="${HEADING}">Values</h2><div class="${BOX}"><table class="w-full font-mono text-sm">${
@@ -352,9 +360,9 @@ export class Renderer {
                   esc(n)
                 }" class="${MEMBER_ROW}"><td class="${TYPE_CELL}">${
                   esc(v)
-                }</td><td class="${CELL}"><a class="${MEMBER}" href="${
+                }</td><td class="${CELL}${showDocs ? " w-px whitespace-nowrap" : ""}"><a class="${MEMBER}" href="${
                   esc(typeUrl(c.path, n))
-                }">${esc(n)}</a></td>${showVersions ? this.memberVersionCell(c.path, "value", n) : ""}</tr>`,
+                }">${esc(n)}</a></td>${showDocs ? descriptionCell(memberDocs?.get(n)) : ""}${showVersions ? this.memberVersionCell(c.path, "value", n) : ""}</tr>`,
             )
             .join("")
         }</table></div>`;
