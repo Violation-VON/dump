@@ -10,6 +10,7 @@ type Member = Pick<MemberChange, "category" | "name">;
 export class LastChanges {
   public readonly packages = new Map<string, Transition>();
   public readonly types = new Map<string, Transition>();
+  public readonly declarations = new Map<string, Transition>();
   public readonly added = new Map<string, Transition>();
   private readonly members = new Map<string, Map<string, Transition>>();
   private readonly addedMembers = new Map<string, Map<string, Transition>>();
@@ -26,12 +27,14 @@ export class LastChanges {
           this.added.delete(type.path);
           this.addedMembers.delete(type.path);
         }
-        let changed = type.before !== type.after;
+        let declarationChanged = type.before !== type.after;
+        let changed = declarationChanged;
         for (const member of type.members) {
           const { before, after, category } = member;
           if (before === after || (category === "field" &&
             withoutOffsets(before) === withoutOffsets(after))) continue;
           changed = true;
+          if (category === "parent") declarationChanged = true;
           let map = this.members.get(type.path);
           if (!map) this.members.set(type.path, map = new Map());
           const key = memberKey(member);
@@ -44,6 +47,7 @@ export class LastChanges {
             this.addedMembers.get(type.path)?.delete(key);
           }
         }
+        if (declarationChanged) this.declarations.set(type.path, transition);
         if (!changed) continue;
         const dot = type.path.lastIndexOf(".");
         this.packages.set(dot < 0 ? "" : type.path.slice(0, dot), transition);

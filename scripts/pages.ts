@@ -51,7 +51,7 @@ if (history.changes.length) {
   composeChanges(history, versions[0], versions.at(-1)!);
 }
 
-const { packageDocs, typeDocs, memberDocs } = await loadWikiDescriptions(meta, members);
+const { packageDocs, typeDocs, memberDocs } = await loadWikiDescriptions(meta, members, versions);
 
 const site = new Renderer(
   meta,

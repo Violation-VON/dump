@@ -9,8 +9,11 @@ const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
 export async function loadWikiDescriptions(
   meta: Meta,
   members: Record<number, Members>,
+  versions: readonly string[],
   directory = ".wiki",
 ) {
+  const knownVersions = new Set(versions);
+  const validVersion = (version: string | undefined) => version === undefined || knownVersions.has(version);
   const packageDocs = new Map<string, DeclarationDocumentation>();
   const typeDocs = new Map<string, DeclarationDocumentation>();
   const memberDocs = new Map<string, Map<string, MemberDocumentation>>();
@@ -80,12 +83,18 @@ export async function loadWikiDescriptions(
     }
     if (target.index === undefined) {
       const description = renderWikiDescription(source);
-      if (description.html) target.docs.set(target.path, description);
+      if (!validVersion(description.version)) {
+        warn(`unknown documentation version ${JSON.stringify(description.version)}`);
+      } else if (description.html) target.docs.set(target.path, description);
       continue;
     }
 
     const parsed = renderWikiDeclaration(source);
-    if (parsed.description.html) target.docs.set(target.path, parsed.description);
+    if (!validVersion(parsed.description.version)) {
+      warn(`unknown documentation version ${JSON.stringify(parsed.description.version)} for declaration`);
+    } else if (parsed.description.html || parsed.description.version !== undefined) {
+      target.docs.set(target.path, parsed.description);
+    }
     if (!parsed.members.length) continue;
 
     const declared = members[target.index];
@@ -105,6 +114,10 @@ export async function loadWikiDescriptions(
         continue;
       }
       seen.add(name);
+      if (!validVersion(documentation.version)) {
+        warnMember(`unknown documentation version ${JSON.stringify(documentation.version)}`);
+        continue;
+      }
       const count = names.get(name) ?? 0;
       if (count !== 1) {
         warnMember(count ? "ambiguous member" : "unknown member");
@@ -153,7 +166,7 @@ export async function loadWikiDescriptions(
     if (docs.size) memberDocs.set(target.path, docs);
   }
   console.log(`Loaded ${packageDocs.size} package descriptions.`);
-  console.log(`Loaded ${typeDocs.size} class, struct and enum descriptions.`);
+  console.log(`Loaded ${[...typeDocs.values()].filter((doc) => doc.html).length} class, struct and enum descriptions.`);
   const memberCount = [...memberDocs.values()].reduce((sum, docs) => sum + docs.size, 0);
   console.log(`Loaded ${memberCount} member descriptions.`);
   return { packageDocs, typeDocs, memberDocs };

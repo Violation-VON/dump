@@ -6,7 +6,7 @@ import {
   type TypeDesc,
 } from "./types.ts";
 import { esc, isNative, pkgUrl, typeUrl } from "./shared.ts";
-import type { History, MemberChange } from "./changes.ts";
+import { type History, type MemberChange, requireCurrent } from "./changes.ts";
 import { LastChanges, lastChangeUrl, type Transition } from "./last-changed.ts";
 import { cardFrame } from "./social-card.ts";
 import { FOCUS, LINK_DECORATION, MEMBER, ROW } from "./reference-style.ts";
@@ -60,9 +60,13 @@ const DOCS_PROSE =
   "prose-a:focus-visible:outline-2 prose-a:focus-visible:outline-offset-1 " +
   "prose-a:focus-visible:outline-azure-700 dark:prose-a:focus-visible:outline-azure-300";
 
-function descriptionCell(description: string | undefined): string {
+function withStaleIcon(content: string, icon: string, compact = false): string {
+  return icon ? `<div class="flex items-start gap-2 ${compact ? "leading-5" : "leading-7"}">${icon}<div class="min-w-0 [&>:first-child]:mt-0">${content}</div></div>` : content;
+}
+
+function descriptionCell(description: string | undefined, icon = ""): string {
   return `<td class="${CELL} w-full">${
-    description ? `<div class="${DOCS_PROSE} prose-sm leading-5 min-w-64">${description}</div>` : ""
+    description ? withStaleIcon(`<div class="${DOCS_PROSE} prose-sm leading-5 min-w-64">${description}</div>`, icon, true) : ""
   }</td>`;
 }
 
@@ -76,6 +80,8 @@ export class Renderer {
   private readonly children = new Map<number, TypeEntry[]>();
   private readonly pkgTypes: TypeEntry[][];
   private readonly lastChanges: LastChanges;
+  private readonly oldestVersion: string;
+  private readonly versions: string[];
 
   public constructor(
     private readonly meta: Meta,
@@ -89,6 +95,8 @@ export class Renderer {
     private readonly memberDocs = new Map<string, Map<string, MemberDocumentation>>(),
   ) {
     this.lastChanges = new LastChanges(history);
+    this.versions = requireCurrent(history, version);
+    this.oldestVersion = this.versions[0];
     this.packages = meta.pk;
     this.types = meta.t.map(([n, pk, sup, st], i) => ({
       i,
@@ -106,6 +114,48 @@ export class Renderer {
         this.children.get(c.sup)!.push(c);
       }
     }
+  }
+
+  private changedSince(verified: string, last: Transition): boolean {
+    if (verified === this.version) return false;
+    let sinceVerified = false;
+    for (const version of this.versions) {
+      if (version === last.to) return sinceVerified;
+      if (version === verified) sinceVerified = true;
+    }
+    return false;
+  }
+
+  private staleIcon(
+    documentation: DeclarationDocumentation | MemberDocumentation | undefined,
+    last: Transition | undefined,
+    added?: Transition,
+    inherited?: string,
+  ): string {
+    if (!documentation || !last || ("html" in documentation && !documentation.html)) return "";
+    const verified = documentation.version ?? inherited ?? added?.to ?? this.oldestVersion;
+    if (!this.changedSince(verified, last)) return "";
+    const message = esc(`Documented for version ${verified}, but the declaration has since changed in version ${last.to}.`);
+    return `<span tabindex="0" data-stale-trigger class="inline-flex h-lh shrink-0 cursor-help items-center [anchor-scope:--stale] ${MUTED} ${FOCUS}">` +
+      `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 [anchor-name:--stale]"><path d="M10.3 3.9 2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg>` +
+      `<span class="sr-only">${message}</span>` +
+      `<span popover="manual" data-stale-tooltip aria-hidden="true" class="hidden [&:popover-open]:block pointer-events-none fixed inset-0 m-auto w-64 max-w-[calc(100dvw_-_--spacing(2))] max-h-[calc(100dvh_-_--spacing(2))] overflow-auto whitespace-normal wrap-anywhere rounded-md border border-ink-300 bg-ink-700 px-3 py-2 text-left font-sans text-sm font-normal text-white shadow-lg dark:border-steel-600 dark:bg-steel-100 dark:text-ink-700 opacity-0 [&:popover-open]:opacity-100 starting:[&:popover-open]:opacity-0 transition-[opacity,display,overlay] transition-discrete duration-150 ease-out motion-reduce:transition-none supports-[(anchor-scope:--stale)_and_(position-area:bottom)]:inset-auto supports-[(anchor-scope:--stale)_and_(position-area:bottom)]:m-1 supports-[(anchor-scope:--stale)_and_(position-area:bottom)]:[position-anchor:--stale] supports-[(anchor-scope:--stale)_and_(position-area:bottom)]:[position-area:bottom_span-right] supports-[(anchor-scope:--stale)_and_(position-area:bottom)]:[position-try-fallbacks:flip-inline,flip-block,flip-block_flip-inline,bottom_span-all,top_span-all,span-all]">${message}</span></span>`;
+  }
+
+  private packageStaleIcon(path: string): string {
+    const documentation = this.packageDocs.get(path);
+    if (documentation?.version === undefined) return "";
+    return this.staleIcon(documentation, this.lastChanges.packages.get(path));
+  }
+
+  private memberStaleIcon(path: string, category: MemberChange["category"], name: string): string {
+    const member = { category, name };
+    return this.staleIcon(
+      this.memberDocs.get(path)?.get(name),
+      this.lastChanges.member(path, member),
+      this.lastChanges.memberAdded(path, member) ?? this.lastChanges.added.get(path),
+      this.typeDocs.get(path)?.version,
+    );
   }
 
   private changeLink(
@@ -210,7 +260,7 @@ export class Renderer {
           return `<tr class="${ROW}"><td class="${CELL} w-px whitespace-nowrap"><a class="${LINK}" href="${
             esc(pkgUrl(p))
           }">${esc(label(p))}</a></td>` +
-            descriptionCell(description?.html) +
+            descriptionCell(description?.html, this.packageStaleIcon(p)) +
             `${showVersions ? this.versionCell(this.lastChanges.packages.get(p), p) : ""}<td class="${DIM_CELL}">${n.toLocaleString()}</td></tr>`;
         })
         .join("") +
@@ -254,7 +304,7 @@ export class Renderer {
         `<div class="wrap-anywhere font-mono text-sm ${MUTED}">Package</div><h1 class="mb-3.5 font-serif text-3xl font-bold">${
           esc(label(pkg))
         }</h1>` +
-        (description?.html ? `<div class="my-4 ${DOCS_PROSE}">${description.html}</div>` : "") +
+        (description?.html ? `<div class="my-4">${withStaleIcon(`<div class="${DOCS_PROSE}">${description.html}</div>`, this.packageStaleIcon(pkg))}</div>` : "") +
         `<h2 class="${HEADING}">Classes, structs and enums (${list.length.toLocaleString()})</h2><div class="${BOX}"><table class="w-full font-mono text-sm">` +
         list
           .map((c) => {
@@ -262,7 +312,7 @@ export class Renderer {
             return `<tr class="${ROW}"><td class="${TYPE_CELL}">${
               KINDS[c.kind].name
             }</td><td class="${CELL} w-px whitespace-nowrap">${this.link(c)}</td>` +
-              descriptionCell(description?.html) +
+              descriptionCell(description?.html, this.staleIcon(description, this.lastChanges.declarations.get(c.path), this.lastChanges.added.get(c.path))) +
               (showVersions ? this.versionCell(this.lastChanges.types.get(c.path), c.path) : "") +
               "</tr>";
           })
@@ -308,7 +358,9 @@ export class Renderer {
       }:</b> ${kids.slice(0, 60).map((k) => this.link(k)).join(", ")}`;
       h += kids.length > 60 ? ` and ${kids.length - 60} more</div>` : "</div>";
     }
-    if (description?.html) h += `<div class="my-4 ${DOCS_PROSE}">${description.html}</div>`;
+    if (description?.html) {
+      h += `<div class="my-4">${withStaleIcon(`<div class="${DOCS_PROSE}">${description.html}</div>`, this.staleIcon(description, this.lastChanges.declarations.get(c.path), this.lastChanges.added.get(c.path)))}</div>`;
+    }
     const memberDocs = this.memberDocs.get(c.path);
     if (mm.f.length) {
       const showDocs = mm.f.some(([name]) => memberDocs?.get(name)?.summary);
@@ -323,7 +375,7 @@ export class Renderer {
                 }</td>` +
                 `<td class="${CELL}${showDocs ? " w-px whitespace-nowrap" : ""}"><a class="${MEMBER_LINK}" href="${
                   esc(typeUrl(c.path, n))
-                }">${esc(n)}</a></td>${showDocs ? descriptionCell(memberDocs?.get(n)?.summary) : ""}${showVersions ? this.memberVersionCell(c.path, "field", n) : ""}<td class="${DIM_CELL}">${
+                }">${esc(n)}</a></td>${showDocs ? descriptionCell(memberDocs?.get(n)?.summary, this.memberStaleIcon(c.path, "field", n)) : ""}${showVersions ? this.memberVersionCell(c.path, "field", n) : ""}<td class="${DIM_CELL}">${
                   this.hex(o)
                 }</td></tr>`,
             )
@@ -346,7 +398,7 @@ export class Renderer {
                 }">${esc(n)}</a>` +
                 `(${
                   ps.map(([pn, pt]) => `${this.tstr(pt)} ${esc(pn)}`).join(", ")
-                })</td>${showDocs ? descriptionCell(memberDocs?.get(n)?.summary) : ""}${showVersions ? this.memberVersionCell(c.path, "method", n) : ""}</tr>`,
+                })</td>${showDocs ? descriptionCell(memberDocs?.get(n)?.summary, this.memberStaleIcon(c.path, "method", n)) : ""}${showVersions ? this.memberVersionCell(c.path, "method", n) : ""}</tr>`,
             )
             .join("")
         }</table></div>`;
@@ -363,7 +415,7 @@ export class Renderer {
                   esc(v)
                 }</td><td class="${CELL}${showDocs ? " w-px whitespace-nowrap" : ""}"><a class="${MEMBER_LINK}" href="${
                   esc(typeUrl(c.path, n))
-                }">${esc(n)}</a></td>${showDocs ? descriptionCell(memberDocs?.get(n)?.summary) : ""}${showVersions ? this.memberVersionCell(c.path, "value", n) : ""}</tr>`,
+                }">${esc(n)}</a></td>${showDocs ? descriptionCell(memberDocs?.get(n)?.summary, this.memberStaleIcon(c.path, "value", n)) : ""}${showVersions ? this.memberVersionCell(c.path, "value", n) : ""}</tr>`,
             )
             .join("")
         }</table></div>`;
@@ -445,7 +497,7 @@ export class Renderer {
           ? `<p class="mt-1 font-mono text-sm ${MUTED}">${metadata.join(" · ")}</p>`
           : "") +
         "</header>" +
-        (body ? `<div class="px-3 py-3 [&>:first-child]:mt-0">${body}</div>` : "") +
+        (body ? `<div class="px-3 py-3 [&>:first-child]:mt-0">${withStaleIcon(body, this.memberStaleIcon(c.path, category, name), !detail)}</div>` : "") +
         "</section>";
     };
     const group = (title: string, entries: string[]) =>

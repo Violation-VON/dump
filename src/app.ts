@@ -28,6 +28,35 @@ const navigationProgress = document.querySelector<HTMLElement>(
   "#navigation-progress",
 )!;
 
+function staleTooltip(event: Event): HTMLElement | null {
+  const trigger = event.target instanceof Element
+    ? event.target.closest<HTMLElement>("[data-stale-trigger]")
+    : null;
+  if (!trigger) return null;
+  const tooltip = trigger.querySelector<HTMLElement>("[data-stale-tooltip]");
+  if (!tooltip || typeof tooltip.showPopover !== "function") return null;
+  return tooltip;
+}
+
+function showStaleTooltip(event: Event) {
+  const tooltip = staleTooltip(event);
+  if (tooltip && !tooltip.matches(":popover-open")) tooltip.showPopover();
+}
+
+function hideStaleTooltip(event: PointerEvent | FocusEvent) {
+  const tooltip = staleTooltip(event);
+  const trigger = tooltip?.parentElement;
+  if (!tooltip || !trigger || !tooltip.matches(":popover-open")) return;
+  if (event.relatedTarget instanceof Node && trigger.contains(event.relatedTarget)) return;
+  if (event.type === "pointerout" ? trigger.matches(":focus") : trigger.matches(":hover")) return;
+  tooltip.hidePopover();
+}
+
+main.addEventListener("pointerover", showStaleTooltip);
+main.addEventListener("focusin", showStaleTooltip);
+main.addEventListener("pointerout", hideStaleTooltip);
+main.addEventListener("focusout", hideStaleTooltip);
+
 const ITEM =
   `group block truncate ${LINK_DECORATION} focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-azure-700 dark:focus-visible:outline-azure-300 px-3 py-px max-md:py-1.5 max-md:text-base hover:bg-steel-300 aria-[current]:bg-steel-300 aria-[current]:font-bold dark:hover:bg-ink-600 dark:aria-[current]:bg-ink-600`;
 const BADGE =

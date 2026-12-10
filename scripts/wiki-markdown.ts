@@ -22,10 +22,22 @@ markdown.validateLink = allowedLink;
 // a link to the image. Never emit an image or load a remote resource.
 markdown.renderer.rules.image = () => "";
 
+// A leading version line provides the declaration and default member version.
+function declarationSource(source: string) {
+  const match = /^\s*Version:[ \t]*([^\r\n]*)\r?\n?/.exec(source);
+  return match
+    ? { source: source.slice(match[0].length), version: match[1].trim() }
+    : { source, version: undefined };
+}
+
 /** Render a description and extract its first paragraph for metadata. */
 export function renderWikiDescription(source: string): DeclarationDocumentation {
   const env = {};
-  return renderDescription(markdown.parse(source, env), env);
+  const declaration = declarationSource(source);
+  return {
+    ...renderDescription(markdown.parse(declaration.source, env), env),
+    version: declaration.version,
+  };
 }
 
 function renderDescription(
@@ -95,13 +107,15 @@ interface ParsedMember {
 /** Split declaration Markdown at top-level H2 headings, with optional method sections. */
 export function renderWikiDeclaration(source: string) {
   const env = {};
-  const tokens = markdown.parse(source, env);
+  const declaration = declarationSource(source);
+  const tokens = markdown.parse(declaration.source, env);
   const render = (start: number, end: number) =>
     sanitizeWikiHtml(markdown.renderer.render(tokens.slice(start, end), markdown.options, env));
 
   let description: DeclarationDocumentation = { html: "", summaryText: "" };
   const members: ParsedMember[] = [];
   let name: string | undefined;
+  let version: string | undefined;
   let start = 0;
   const parseParams = (start: number, end: number, member: ParsedMember) => {
     // Params consists of unordered list items; nested lists belong to the item.
@@ -149,13 +163,13 @@ export function renderWikiDeclaration(source: string) {
 
   const finish = (end: number) => {
     if (name === undefined) {
-      description = renderDescription(tokens.slice(start, end), env);
+      description = { ...renderDescription(tokens.slice(start, end), env), version: declaration.version };
       return;
     }
 
     const member: ParsedMember = {
       name,
-      documentation: { summary: "" },
+      documentation: { summary: "", version },
       params: [],
       hasMethodSections: false,
       issues: [],
@@ -200,7 +214,10 @@ export function renderWikiDeclaration(source: string) {
     const token = tokens[i];
     if (token.type !== "heading_open" || token.tag !== "h2" || token.level !== 0) continue;
     finish(i);
-    name = tokens[i + 1].content.trim();
+    const heading = tokens[i + 1].content.trim();
+    const suffix = /^(.*?)\s+\(([^()]*)\)$/.exec(heading);
+    name = suffix ? suffix[1].trim() : heading;
+    version = suffix?.[2].trim();
     i += 2; // The heading's inline token and closing token.
     start = i + 1;
   }
