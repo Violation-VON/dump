@@ -24,30 +24,32 @@ jobs:
       deploy: ${{ steps.wiki.outputs.deploy }}
     steps:
       - uses: actions/cache/restore@v6
-        if: github.event_name != 'push'
+        if: github.event_name == 'schedule'
         with:
-          path: .wiki-revision
-          key: wiki-revision-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: wiki-revision-
+          path: .deploy-revision
+          key: deploy-revision-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: deploy-revision-
       - id: wiki
         shell: bash
         run: |
-          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+          if [[ "$GITHUB_EVENT_NAME" != schedule ]]; then
             echo 'deploy=true' >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          if [[ ! -f .wiki-revision ]]; then
-            echo 'No saved wiki revision. A push to main must initialise the state.' >&2
-            exit 1
+          if [[ ! -f .deploy-revision ]]; then
+            echo 'No saved deployment revision; rebuilding.'
+            echo 'deploy=true' >> "$GITHUB_OUTPUT"
+            exit 0
           fi
-          previous=$(cat .wiki-revision)
-          [[ "$previous" =~ ^[0-9a-f]{40}$ ]]
-          current=$(git ls-remote --exit-code "https://github.com/${GITHUB_REPOSITORY}.wiki.git" HEAD | cut -f1)
-          [[ "$current" =~ ^[0-9a-f]{40}$ ]]
+          previous=$(cat .deploy-revision)
+          source=$(git ls-remote --exit-code "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/main | cut -f1)
+          wiki=$(git ls-remote --exit-code "https://github.com/${GITHUB_REPOSITORY}.wiki.git" HEAD | cut -f1)
+          [[ "$source" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$wiki" =~ ^[0-9a-f]{40}$ ]]
 
-          if [[ "$current" == "$previous" ]]; then
-            echo 'Wiki is unchanged.'
+          if [[ "$source $wiki" == "$previous" ]]; then
+            echo 'Repository and wiki are unchanged.'
             echo 'deploy=false' >> "$GITHUB_OUTPUT"
           else
             echo 'deploy=true' >> "$GITHUB_OUTPUT"
@@ -58,25 +60,30 @@ jobs:
     if: needs.check.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     outputs:
-      wiki: ${{ steps.wiki.outputs.revision }}
+      source: ${{ steps.revisions.outputs.source }}
+      wiki: ${{ steps.revisions.outputs.wiki }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: main
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
       - uses: actions/cache@v6
         with:
           path: src/data
-          key: data-${{ hashFiles('UE4SS_ObjectDump.txt', 'scripts/data.ts', 'scripts/parse.ts', 'src/types.ts') }}
+          key: data-${{ hashFiles('UE4SS.jmap', 'scripts/data.ts', 'scripts/parse.ts', 'src/types.ts', 'src/jmap.ts') }}
       - run: git lfs pull
       - id: pages
         uses: actions/configure-pages@v6
-      - run: deno task build
+      - run: GITHUB_SHA=$(git rev-parse HEAD) deno task build
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
           SITE_URL: ${{ vars.SITE_URL }}
-      - id: wiki
-        run: echo "revision=$(git -C .wiki rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - id: revisions
+        run: |
+          echo "source=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "wiki=$(git -C .wiki rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
@@ -100,13 +107,15 @@ jobs:
             exit 1
           fi
           curl --fail --silent --show-error --max-time 30 --request POST "$VERCEL_DEPLOY_HOOK" >/dev/null
-      - name: Record wiki revision
+      - name: Record deployment revisions
         env:
+          SOURCE_REVISION: ${{ needs.build.outputs.source }}
           WIKI_REVISION: ${{ needs.build.outputs.wiki }}
         run: |
+          [[ "$SOURCE_REVISION" =~ ^[0-9a-f]{40}$ ]]
           [[ "$WIKI_REVISION" =~ ^[0-9a-f]{40}$ ]]
-          printf '%s\n' "$WIKI_REVISION" > .wiki-revision
+          printf '%s %s\n' "$SOURCE_REVISION" "$WIKI_REVISION" > .deploy-revision
       - uses: actions/cache/save@v6
         with:
-          path: .wiki-revision
-          key: wiki-revision-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .deploy-revision
+          key: deploy-revision-${{ github.run_id }}-${{ github.run_attempt }}
