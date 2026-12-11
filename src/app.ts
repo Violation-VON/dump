@@ -2,6 +2,7 @@ import type { SearchIndex } from "./types.ts";
 import { collator, esc, isNative, typeUrl } from "./shared.ts";
 import { initChangelog } from "./changelog.ts";
 import { LINK_DECORATION } from "./reference-style.ts";
+import { initSymbolPreviews } from "./symbol-previews.ts";
 
 interface Search {
   idx: SearchIndex;
@@ -27,6 +28,7 @@ const main = document.querySelector<HTMLElement>("main")!;
 const navigationProgress = document.querySelector<HTMLElement>(
   "#navigation-progress",
 )!;
+const closeSymbolPreview = initSymbolPreviews(main);
 
 function staleTooltip(event: Event): HTMLElement | null {
   const trigger = event.target instanceof Element
@@ -320,6 +322,7 @@ function mountChangelog() {
 mountChangelog();
 
 async function navigate(url: URL, push: boolean, scrollTop?: number) {
+  closeSymbolPreview();
   navigation?.abort();
 
   const controller = new AbortController();

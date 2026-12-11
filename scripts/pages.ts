@@ -51,7 +51,7 @@ if (history.changes.length) {
   composeChanges(history, versions[0], versions.at(-1)!);
 }
 
-const { packageDocs, typeDocs, memberDocs } = await loadWikiDescriptions(meta, members, versions);
+const { packageDocs, typeDocs, memberDocs, symbolPreviews } = await loadWikiDescriptions(meta, members, versions);
 
 const site = new Renderer(
   meta,
@@ -115,6 +115,7 @@ async function assetHash(text: string): Promise<string> {
 
 const write = (path: string, text: string) => writeFile(join(OUT, path), text);
 await write(historyUrl, historyJson);
+await write("assets/wiki-symbols.json", JSON.stringify(symbolPreviews));
 
 function breadcrumbs(crumbs: Page["crumbs"]): string {
   if (!siteUrl || !crumbs.length) return "";

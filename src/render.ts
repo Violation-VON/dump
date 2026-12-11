@@ -55,6 +55,7 @@ const DIM_CELL = `w-px whitespace-nowrap px-2.5 py-1.25 align-top ${MUTED}`;
 // Shared typography; spacing and size are set at each call site.
 const DOCS_PROSE =
   "prose text-pretty font-serif dark:prose-invert wrap-anywhere " +
+  "prose-code:before:content-none prose-code:after:content-none " +
   "prose-a:text-azure-700 dark:prose-a:text-azure-300 prose-a:underline " +
   "prose-a:decoration-current/50 prose-a:decoration-dotted " +
   "prose-a:hover:decoration-current prose-a:hover:decoration-solid " +

@@ -3,6 +3,7 @@ import { KINDS, type Members, type Meta } from "../src/types.ts";
 import { parameters, returnProperty } from "../src/jmap.ts";
 import type { DeclarationDocumentation, MemberDocumentation } from "../src/documentation.ts";
 import { renderWikiDeclaration, renderWikiDescription } from "./wiki-markdown.ts";
+import { createWikiSymbols } from "./wiki-symbols.ts";
 
 const MAX_PAGE_BYTES = 64 * 1024;
 const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
@@ -31,11 +32,12 @@ export async function loadWikiDescriptions(
     add(category[0].toUpperCase() + category.slice(1), path, typeDocs, index);
   }
 
+  const symbols = createWikiSymbols(meta, members);
   let stat: Deno.FileInfo;
   try {
     stat = await Deno.lstat(directory);
   } catch (e) {
-    if (e instanceof Deno.errors.NotFound) return { packageDocs, typeDocs, memberDocs };
+    if (e instanceof Deno.errors.NotFound) return { packageDocs, typeDocs, memberDocs, symbolPreviews: symbols.previews(typeDocs, memberDocs) };
     throw e;
   }
   if (!stat.isDirectory || stat.isSymlink) {
@@ -83,14 +85,14 @@ export async function loadWikiDescriptions(
       continue;
     }
     if (target.index === undefined) {
-      const description = renderWikiDescription(source);
+      const description = renderWikiDescription(source, symbols.resolver(target.path));
       if (!validVersion(description.version)) {
         warn(`unknown documentation version ${JSON.stringify(description.version)}`);
       } else if (description.html) target.docs.set(target.path, description);
       continue;
     }
 
-    const parsed = renderWikiDeclaration(source);
+    const parsed = renderWikiDeclaration(source, symbols.resolver(meta.pk[meta.t[target.index][1]], target.index));
     if (!validVersion(parsed.description.version)) {
       warn(`unknown documentation version ${JSON.stringify(parsed.description.version)} for declaration`);
     } else if (parsed.description.html || parsed.description.version !== undefined) {
@@ -171,5 +173,5 @@ export async function loadWikiDescriptions(
   console.log(`Loaded ${[...typeDocs.values()].filter((doc) => doc.html).length} class, struct and enum descriptions.`);
   const memberCount = [...memberDocs.values()].reduce((sum, docs) => sum + docs.size, 0);
   console.log(`Loaded ${memberCount} member descriptions.`);
-  return { packageDocs, typeDocs, memberDocs };
+  return { packageDocs, typeDocs, memberDocs, symbolPreviews: symbols.previews(typeDocs, memberDocs) };
 }
