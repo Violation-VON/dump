@@ -1,2 +1,2 @@
-UE4SS_ObjectDump.txt filter=lfs diff=lfs merge=lfs -text
+UE4SS.jmap filter=lfs diff=lfs merge=lfs -text
 changes.json text eol=lf

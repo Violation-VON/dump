@@ -3,9 +3,10 @@ import {
   KINDS,
   type Members,
   type Meta,
-  type TypeDesc,
+  type JMapProperty,
 } from "./types.ts";
 import { esc, isNative, pkgUrl, typeUrl } from "./shared.ts";
+import { propertyType, parameters, returnProperty } from "./jmap.ts";
 import { type History, type MemberChange, requireCurrent } from "./changes.ts";
 import { LastChanges, lastChangeUrl, type Transition } from "./last-changed.ts";
 import { cardFrame } from "./social-card.ts";
@@ -78,6 +79,7 @@ export class Renderer {
   public readonly types: TypeEntry[];
   public readonly packages: string[];
   private readonly children = new Map<number, TypeEntry[]>();
+  private readonly byPath = new Map<string, TypeEntry>();
   private readonly pkgTypes: TypeEntry[][];
   private readonly lastChanges: LastChanges;
   private readonly oldestVersion: string;
@@ -108,6 +110,7 @@ export class Renderer {
     }));
     this.pkgTypes = meta.pk.map((): TypeEntry[] => []);
     for (const c of this.types) {
+      this.byPath.set(c.path, c);
       this.pkgTypes[c.pk].push(c);
       if (c.sup >= 0) {
         if (!this.children.has(c.sup)) this.children.set(c.sup, []);
@@ -362,53 +365,57 @@ export class Renderer {
       h += `<div class="my-4">${withStaleIcon(`<div class="${DOCS_PROSE}">${description.html}</div>`, this.staleIcon(description, this.lastChanges.declarations.get(c.path), this.lastChanges.added.get(c.path)))}</div>`;
     }
     const memberDocs = this.memberDocs.get(c.path);
-    if (mm.f.length) {
-      const showDocs = mm.f.some(([name]) => memberDocs?.get(name)?.summary);
-      const showVersions = mm.f.some(([name]) => this.lastChanges.member(c.path, { category: "field", name }));
+    if (mm.properties.length) {
+      const showDocs = mm.properties.some(({ name }) => memberDocs?.get(name)?.summary);
+      const showVersions = mm.properties.some(({ name }) => this.lastChanges.member(c.path, { category: "field", name }));
       h +=
         `<h2 class="${HEADING}">Field summary</h2><div class="${BOX}"><table class="w-full font-mono text-sm">${
-          mm.f
+          mm.properties
             .map(
-              ([n, t, o]) =>
-                `<tr class="${ROW}"><td class="${TYPE_CELL}">${
-                  this.tstr(t)
+              (p) => {
+                const { name: n, offset: o } = p;
+                return `<tr class="${ROW}"><td class="${TYPE_CELL}">${
+                  this.tstr(p)
                 }</td>` +
                 `<td class="${CELL}${showDocs ? " w-px whitespace-nowrap" : ""}"><a class="${MEMBER_LINK}" href="${
                   esc(typeUrl(c.path, n))
                 }">${esc(n)}</a></td>${showDocs ? descriptionCell(memberDocs?.get(n)?.summary, this.memberStaleIcon(c.path, "field", n)) : ""}${showVersions ? this.memberVersionCell(c.path, "field", n) : ""}<td class="${DIM_CELL}">${
                   this.hex(o)
-                }</td></tr>`,
+                }</td></tr>`;
+              },
             )
             .join("")
         }</table></div>`;
     }
-    if (mm.m.length) {
-      const showDocs = mm.m.some(([name]) => memberDocs?.get(name)?.summary);
-      const showVersions = mm.m.some(([name]) => this.lastChanges.member(c.path, { category: "method", name }));
+    if (mm.functions.length) {
+      const showDocs = mm.functions.some(({ name }) => memberDocs?.get(name)?.summary);
+      const showVersions = mm.functions.some(({ name }) => this.lastChanges.member(c.path, { category: "method", name }));
       h +=
         `<h2 class="${HEADING}">Method summary</h2><div class="${BOX}"><table class="w-full font-mono text-sm">${
-          mm.m
+          mm.functions
             .map(
-              ([n, r, ps]) =>
-                `<tr class="${ROW}"><td class="${TYPE_CELL}">${
+              (fn) => {
+                const n = fn.name, r = returnProperty(fn), ps = parameters(fn);
+                return `<tr class="${ROW}"><td class="${TYPE_CELL}">${
                   r ? this.tstr(r) : "void"
                 }</td>` +
                 `<td class="${CELL}"><a class="${MEMBER_LINK}" href="${
                   esc(typeUrl(c.path, `${n}()`))
                 }">${esc(n)}</a>` +
                 `(${
-                  ps.map(([pn, pt]) => `${this.tstr(pt)} ${esc(pn)}`).join(", ")
-                })</td>${showDocs ? descriptionCell(memberDocs?.get(n)?.summary, this.memberStaleIcon(c.path, "method", n)) : ""}${showVersions ? this.memberVersionCell(c.path, "method", n) : ""}</tr>`,
+                  ps.map((p) => `${this.tstr(p)} ${esc(p.name)}`).join(", ")
+                })</td>${showDocs ? descriptionCell(memberDocs?.get(n)?.summary, this.memberStaleIcon(c.path, "method", n)) : ""}${showVersions ? this.memberVersionCell(c.path, "method", n) : ""}</tr>`;
+              },
             )
             .join("")
         }</table></div>`;
     }
-    if (mm.v?.length) {
-      const showDocs = mm.v.some(([name]) => memberDocs?.get(name)?.summary);
-      const showVersions = mm.v.some(([name]) => this.lastChanges.member(c.path, { category: "value", name }));
+    if (mm.names?.length) {
+      const showDocs = mm.names.some(([name]) => memberDocs?.get(name)?.summary);
+      const showVersions = mm.names.some(([name]) => this.lastChanges.member(c.path, { category: "value", name }));
       h +=
         `<h2 class="${HEADING}">Values</h2><div class="${BOX}"><table class="w-full font-mono text-sm">${
-          mm.v
+          mm.names
             .map(
               ([n, v]) =>
                 `<tr class="${ROW}"><td class="${TYPE_CELL}">${
@@ -420,17 +427,17 @@ export class Renderer {
             .join("")
         }</table></div>`;
     }
-    if (!mm.f.length && !mm.m.length && !mm.v?.length) {
+    if (!mm.properties.length && !mm.functions.length && !mm.names?.length) {
       h +=
         `<p class="my-4 font-serif ${MUTED}">No members declared directly on this type.</p>`;
     }
     const parent = this.types[c.sup];
     const kind = KINDS[c.kind].name;
     const stats: [number, string][] = c.kind === Kind.Enum
-      ? [[mm.v?.length ?? 0, "values"]]
-      : [[mm.f.length, "fields"]];
-    if (c.kind === Kind.Class || mm.m.length) {
-      stats.push([mm.m.length, "methods"]);
+      ? [[mm.names?.length ?? 0, "values"]]
+      : [[mm.properties.length, "fields"]];
+    if (c.kind === Kind.Class || mm.functions.length) {
+      stats.push([mm.functions.length, "methods"]);
     }
     return {
       title: `${c.name} ${kind} (${pkg})`,
@@ -441,7 +448,7 @@ export class Renderer {
         : `Reference for the ${c.name} ${kind}${
           pkg ? ` in ${pkg}` : ""
         }${parent ? `, extending ${parent.name}` : ""}, as exposed by ${this.game}.`,
-      indexable: !!description?.html || mm.f.length + mm.m.length + (mm.v?.length ?? 0) > 0,
+      indexable: !!description?.html || mm.properties.length + mm.functions.length + (mm.names?.length ?? 0) > 0,
       icon: KINDS[c.kind].letter,
       crumbs: [
         [this.name, ""],
@@ -506,22 +513,25 @@ export class Renderer {
         : "";
 
     const fields: string[] = [];
-    for (const [name, type, offset] of members.f) {
-      fields.push(entry(name, name, `${this.tstr(type)} ${link(name, name)}`, "field", { offset }));
+    for (const p of members.properties) {
+      const { name, offset } = p;
+      fields.push(entry(name, name, `${this.tstr(p)} ${link(name, name)}`, "field", { offset }));
     }
     const methods: string[] = [];
-    for (const [name, returns, params] of members.m) {
+    for (const fn of members.functions) {
+      const name = fn.name, returns = returnProperty(fn), params = parameters(fn);
       const id = `${name}()`;
       const signature = `${returns ? this.tstr(returns) : "void"} ${link(name, id)}(${
-        params.map(([pn, pt]) => `${this.tstr(pt)} ${esc(pn)}`).join(", ")
+        params.map((p) => `${this.tstr(p)} ${esc(p.name)}`).join(", ")
       })`;
       const documentation = docs?.get(name);
       let sections = "";
       if (documentation?.params?.size) {
-        const entries = params.flatMap(([param, type]) => {
+        const entries = params.flatMap((p) => {
+          const param = p.name;
           const description = documentation.params?.get(param);
           return description
-            ? [`<div><dt class="font-mono text-sm wrap-anywhere">${this.tstr(type)} <b>${esc(param)}</b></dt>` +
+            ? [`<div><dt class="font-mono text-sm wrap-anywhere">${this.tstr(p)} <b>${esc(param)}</b></dt>` +
               `<dd class="mt-1 ml-4 ${DOCS_PROSE}">${description}</dd></div>`]
             : [];
         });
@@ -536,7 +546,7 @@ export class Renderer {
       methods.push(entry(name, id, signature, "method", { sections }));
     }
     const values: string[] = [];
-    for (const [name, value] of members.v ?? []) {
+    for (const [name, value] of members.names ?? []) {
       values.push(entry(name, name, `${link(name, name)} = ${esc(value)}`, "value"));
     }
     return group("Field details", fields) + group("Method details", methods) +
@@ -588,7 +598,7 @@ export class Renderer {
   }
 
   private membersOf(c: TypeEntry): Members {
-    return this.members[c.i] ?? { f: [], m: [] };
+    return this.members[c.i] ?? { properties: [], functions: [] };
   }
 
   private hex(n: number): string {
@@ -601,58 +611,38 @@ export class Renderer {
     }</a>`;
   }
 
-  private tstr(d: TypeDesc): string {
-    if (typeof d === "string") return esc(d);
-    switch (d[0]) {
-      case "a":
-      case "S": {
-        const inner = d[1] ? this.tstr(d[1]) : "?";
-        return `${d[0] === "a" ? "TArray" : "TSet"}&lt;${inner}&gt;`;
-      }
-      case "k": {
-        const c = this.types[d[1]];
-        return `TSubclassOf&lt;${c ? this.link(c) : "UObject"}&gt;`;
-      }
-      case "o": {
-        const c = this.types[d[1]];
-        return `${c ? this.link(c) : "UObject"}*`;
-      }
-      case "e": {
-        const c = this.types[d[1]];
-        return c ? this.link(c) : "enum";
-      }
-      case "s": {
-        const c = this.types[d[1]];
-        return c ? this.link(c) : "struct";
-      }
-    }
+  private tstr(p: JMapProperty): string {
+    return propertyType(p, (path) => {
+      const c = this.byPath.get(path);
+      return c ? this.link(c) : esc(path.slice(path.lastIndexOf(".") + 1));
+    }, esc);
   }
 
   private inherited(ancestors: TypeEntry[]): string {
     let h = "";
     for (const a of ancestors) {
       const mm = this.membersOf(a);
-      if (!mm.f.length && !mm.m.length) continue;
-      const names = (list: { 0: string }[], suffix: string) =>
+      if (!mm.properties.length && !mm.functions.length) continue;
+      const names = (list: { name: string }[], suffix: string) =>
         list
           .map((x) =>
-            `<a class="${LINK_DECORATION}" href="${esc(typeUrl(a.path, x[0] + suffix))}">${esc(x[0])}</a>`
+            `<a class="${LINK_DECORATION}" href="${esc(typeUrl(a.path, x.name + suffix))}">${esc(x.name)}</a>`
           )
           .join(", ");
       h +=
         `<details class="my-2 text-sm"><summary class="cursor-pointer font-semibold ${FOCUS}">Inherited from ${
           esc(a.name)
-        } (${plural(mm.f.length, "field")}, ${
-          plural(mm.m.length, "method")
+        } (${plural(mm.properties.length, "field")}, ${
+          plural(mm.functions.length, "method")
         })</summary>` +
-        (mm.f.length
+        (mm.properties.length
           ? `<p class="wrap-anywhere my-1.5 ml-3.5 font-mono"><b>Fields:</b> ${
-            names(mm.f, "")
+            names(mm.properties, "")
           }</p>`
           : "") +
-        (mm.m.length
+        (mm.functions.length
           ? `<p class="wrap-anywhere my-1.5 ml-3.5 font-mono"><b>Methods:</b> ${
-            names(mm.m, "()")
+            names(mm.functions, "()")
           }</p>`
           : "") +
         "</details>";

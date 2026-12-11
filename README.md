@@ -2,56 +2,19 @@
 
 Searchable reference for the Unreal Engine classes, structs, enums, fields, and
 methods exposed by The Isle: Evrima’s dedicated server. The site is statically
-generated from the UE4SS object dump in `UE4SS_ObjectDump.txt`.
+generated from the UE4SS reflection JMap in `UE4SS.jmap`.
 
-## Updating
+## Automated updates
 
-With Git LFS installed and a clean tracked working tree, run from the
-repository root:
-
-    git lfs pull
-    deno task update /path/to/new-dump.txt 0.22.165
-
-The update task compares the existing and incoming dumps, appends the
-comparison to `changes.json`, replaces `UE4SS_ObjectDump.txt`, updates `VERSION`,
-and commits all changes with `Update Evrima dump from <old> to <new>`.
-It leaves the supplied dump intact, rejects duplicate versions and gaps in
-recorded history, and checks that the staged dump is a Git LFS pointer. It rolls
-back its own changes if the update fails before the commit, provided HEAD has
-not moved. Unrelated untracked files are not included. Do not run concurrent
-Git operations. Review the commit and push it when ready:
-
-    git show --stat HEAD
-    git push
-
-Pushing to `main` rebuilds and deploys the site. The single changelog page
-(`changes`) defaults to the previous and current versions. Select any two
-recorded versions to see their net differences (like `git diff`, not
-`git log -p`). Reverse and same-version comparisons are supported. Selections
-are shareable via `changes?from=<old>&to=<new>`.
-
-The comparison ignores runtime addresses and resolves type references to their
-full paths. It tracks types, inheritance, fields (including offsets), method
-signatures, and enum values understood by the existing parser. The archive is
-chronological, with stable type/member ordering, two-space indentation, and
-LF line endings. Old entries are preserved. The archive must form a continuous
-chain ending at `VERSION` before building or updating.
-
-### Historical backfill
-
-To generate a comparison from separately retrieved dumps without replacing the
-current dump or committing:
-
-    deno task changes /path/to/new.txt 0.22.164 /path/to/old.txt 0.21.784
-
-Comparisons can extend either end of the chain. Start with a pair, then add
-adjacent transitions until the chain reaches the current version. Commit the
-resulting `changes.json`. Do not manually edit the historical declarations.
+The `Dump Evrima` workflow checks for new Steam builds hourly, generates a
+reflection dump, and updates the changelog and site. Run the workflow with
+`force` enabled to regenerate on demand.
 
 ## Building
 
-Requires [Deno](https://deno.com).
+Requires [Deno](https://deno.com) and Git LFS.
 
+    git lfs pull
     deno task build
     deno task preview
 
