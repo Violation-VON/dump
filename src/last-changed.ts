@@ -1,3 +1,4 @@
+import { sameMember } from "./declaration-equality.ts";
 import { type ChangeSet, type History, type MemberChange, memberKey, withoutOffsets } from "./changes.ts";
 import { isNative } from "./shared.ts";
 
@@ -31,8 +32,8 @@ export class LastChanges {
         let changed = declarationChanged;
         for (const member of type.members) {
           const { before, after, category } = member;
-          if (before === after || (category === "field" &&
-            withoutOffsets(before) === withoutOffsets(after))) continue;
+          if (sameMember(member) || (category === "field" &&
+            sameMember({ ...member, before: withoutOffsets(before), after: withoutOffsets(after) }))) continue;
           changed = true;
           if (category === "parent") declarationChanged = true;
           let map = this.members.get(type.path);

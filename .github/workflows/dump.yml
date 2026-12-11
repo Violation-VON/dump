@@ -1,0 +1,92 @@
+name: Dump Evrima
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Dump even if Steam build ID is unchanged
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: evrima-dump-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  dump:
+    if: github.ref_type == 'branch'
+    runs-on: windows-2025
+    timeout-minutes: 60
+    outputs:
+      changed: ${{ steps.dump.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: dump
+        name: Generate reflection dump
+        shell: pwsh
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          ./scripts/dump.ps1 -OutputDirectory "$env:RUNNER_TEMP\jmap-output"
+          $changed = (Test-Path "$env:RUNNER_TEMP\jmap-output\UE4SS.jmap").ToString().ToLowerInvariant()
+          "changed=$changed" >> $env:GITHUB_OUTPUT
+      - if: steps.dump.outputs.changed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: evrima-jmap
+          path: ${{ runner.temp }}/jmap-output/
+          if-no-files-found: error
+          retention-days: 1
+  publish:
+    needs: dump
+    if: needs.dump.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+          lfs: true
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: actions/download-artifact@v8
+        with:
+          name: evrima-jmap
+          path: ${{ runner.temp }}/incoming
+      - name: Update and publish
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+          TARGET_REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD" || { echo 'Branch moved during dumping; rerun the workflow.'; exit 1; }
+          incoming="$RUNNER_TEMP/incoming"
+          build=$(tr -d '\r\n' < "$incoming/STEAM_BUILD_ID")
+          version=$(tr -d '\r\n' < "$incoming/VERSION")
+          previous=$(cat VERSION)
+          deno task update "$incoming/UE4SS.jmap" "$version" "$build"
+          git add -- UE4SS.jmap STEAM_BUILD_ID VERSION changes.json
+          if git diff --cached --quiet; then exit 0; fi
+          site_changed=true
+          if git diff --cached --quiet -- UE4SS.jmap VERSION changes.json; then site_changed=false; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [[ "$previous" == "$version" ]]; then
+            git commit -m "Refresh Evrima dump for $version"
+          else
+            git commit -m "Update Evrima dump from $previous to $version"
+          fi
+          if [[ "$site_changed" == true ]]; then
+            GITHUB_SHA=$(git rev-parse HEAD) deno task build
+          fi
+          git push origin "HEAD:$TARGET_REF"
+          if [[ "$site_changed" == true && "$TARGET_REF" == refs/heads/main ]]; then
+            gh workflow run pages.yml --ref main
+          fi

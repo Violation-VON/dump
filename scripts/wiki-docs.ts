@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { KINDS, type Members, type Meta } from "../src/types.ts";
+import { parameters, returnProperty } from "../src/jmap.ts";
 import type { DeclarationDocumentation, MemberDocumentation } from "../src/documentation.ts";
 import { renderWikiDeclaration, renderWikiDescription } from "./wiki-markdown.ts";
 
@@ -99,10 +100,11 @@ export async function loadWikiDescriptions(
 
     const declared = members[target.index];
     const names = new Map<string, number>();
-    for (const list of [declared?.f, declared?.m, declared?.v]) {
-      for (const [name] of list ?? []) names.set(name, (names.get(name) ?? 0) + 1);
+    for (const { name } of [...(declared?.properties ?? []), ...(declared?.functions ?? [])]) {
+      names.set(name, (names.get(name) ?? 0) + 1);
     }
-    const methods = new Map((declared?.m ?? []).map((method) => [method[0], method] as const));
+    for (const [name] of declared?.names ?? []) names.set(name, (names.get(name) ?? 0) + 1);
+    const methods = new Map((declared?.functions ?? []).map((method) => [method.name, method] as const));
     const seen = new Set<string>();
     const docs = new Map<string, MemberDocumentation>();
     for (const { name, documentation, params, returns, hasMethodSections, issues } of parsed.members) {
@@ -131,7 +133,7 @@ export async function loadWikiDescriptions(
       } else if (method) {
         for (const issue of issues) warnSection(issue);
         const names = new Map<string, number>();
-        for (const [param] of method[2]) names.set(param, (names.get(param) ?? 0) + 1);
+        for (const { name: param } of parameters(method)) names.set(param, (names.get(param) ?? 0) + 1);
         const seen = new Set<string>();
         const accepted = new Map<string, string>();
         for (const param of params) {
@@ -149,13 +151,13 @@ export async function loadWikiDescriptions(
         }
         if (accepted.size) {
           documentation.params = new Map();
-          for (const [param] of method[2]) {
+          for (const { name: param } of parameters(method)) {
             const description = accepted.get(param);
             if (description) documentation.params.set(param, description);
           }
         }
         if (returns) {
-          if (method[1]) documentation.returns = returns;
+          if (returnProperty(method)) documentation.returns = returns;
           else warnSection("Returns is not valid for a void method");
         }
       }

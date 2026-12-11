@@ -1,3 +1,5 @@
+import { sameMember } from "./declaration-equality.ts";
+
 export type TypeKind = "class" | "struct" | "enum";
 
 export interface MemberChange {
@@ -136,7 +138,7 @@ export function composeChanges(history: History, from: string, to: string): Chan
       for (const member of type.members) {
         const key = memberKey(member);
         const previous = record.members.get(key);
-        if (previous && previous.after !== member.before) {
+        if (previous && !sameMember({ ...member, before: previous.after, after: member.before })) {
           throw new Error(`Inconsistent member history: ${type.path}:${member.name} in ${change.from}`);
         }
         if (previous) previous.after = member.after;
@@ -154,7 +156,7 @@ export function composeChanges(history: History, from: string, to: string): Chan
       .map(([, member]) => reverse
         ? { ...member, before: member.after, after: member.before }
         : member)
-      .filter((member) => member.before !== member.after);
+      .filter((member) => !sameMember(member));
     if (before !== after || members.length) types.push({ path, before, after, members });
   }
   return { from, to, types };
@@ -166,7 +168,9 @@ export function status(change: { before: unknown; after: unknown }) {
 
 export function totals(change: ChangeSet) {
   const counts = { Added: 0, Removed: 0, Modified: 0 };
-  for (const type of change.types) counts[status(type)]++;
+  for (const type of change.types) {
+    if (type.before !== type.after || type.members.some((m) => !sameMember(m))) counts[status(type)]++;
+  }
   return counts;
 }
 
