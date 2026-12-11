@@ -57,7 +57,7 @@ New-Item -ItemType Directory -Path $config -Force | Out-Null
 Copy-Item "$repo\server\Game.ini", "$repo\server\Engine.ini" $config -Force
 
 $process = Start-Process "$bin\TheIsleServer-Win64-Shipping.exe" -WorkingDirectory $bin `
-    -ArgumentList '-log', '-forcelogflush', '-unattended', '-nullrhi', '-nosound' -PassThru
+    -ArgumentList '/Game/TheIsle/Maps/Game/Gateway/Gateway?', '-log', '-forcelogflush', '-unattended', '-nullrhi', '-nosound' -PassThru
 try {
     $deadline = (Get-Date).AddMinutes(15)
     do {
