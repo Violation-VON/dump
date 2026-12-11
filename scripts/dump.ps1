@@ -15,8 +15,8 @@ Invoke-WebRequest 'https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip
 Expand-Archive "$root\steamcmd.zip" $steam
 Push-Location $steam
 try {
-    if ($env:FORCE -ne 'true' -and (Test-Path "$repo\STEAM_BUILD_ID") -and (Test-Path "$repo\UE4SS.jmap")) {
-        $info = (& .\steamcmd.exe +login anonymous +app_info_update 1 +app_info_print 412680 +quit | Out-String)
+    $info = (& .\steamcmd.exe +login anonymous +app_info_update 1 +app_info_print 412680 +quit | Out-String)
+    if ($LASTEXITCODE -eq 0 -and $env:FORCE -ne 'true' -and (Test-Path "$repo\STEAM_BUILD_ID") -and (Test-Path "$repo\UE4SS.jmap")) {
         $branch = [regex]::Match($info, '(?ms)^\s*"evrima"\s*\{([^}]*)\}')
         $remote = [regex]::Match($branch.Groups[1].Value, '"buildid"\s+"(\d+)"').Groups[1].Value
         if ($remote -and $remote -eq (Get-Content "$repo\STEAM_BUILD_ID" -Raw).Trim()) {
@@ -24,8 +24,13 @@ try {
             return
         }
     }
-    & .\steamcmd.exe +force_install_dir $server +login anonymous +app_update 412680 -beta evrima +quit
-    if ($LASTEXITCODE -ne 0) { throw "SteamCMD exited with $LASTEXITCODE" }
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        & .\steamcmd.exe +force_install_dir $server +login anonymous +app_info_update 1 +app_update 412680 -beta evrima +quit
+        if ($LASTEXITCODE -eq 0 -and (Test-Path "$bin\TheIsleServer-Win64-Shipping.exe")) { break }
+        if ($attempt -eq 3) { throw "SteamCMD failed to install Evrima (exit code $LASTEXITCODE)" }
+        Write-Warning "SteamCMD installation attempt $attempt failed (exit code $LASTEXITCODE); retrying"
+        Start-Sleep -Seconds 5
+    }
 } finally {
     Pop-Location
 }
