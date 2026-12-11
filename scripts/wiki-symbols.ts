@@ -41,28 +41,13 @@ function safeHref(href: string): boolean {
 }
 
 const short = (path: string) => path.slice(path.lastIndexOf(".") + 1);
-const primitives = new Set([
-  "void", "bool", "float", "double", "int8", "int16", "int32", "int64",
-  "uint8", "uint16", "uint32", "uint64", "enum", "struct",
-]);
-
-const containers = new Set(["TArray", "TSet", "TMap", "TOptional", "TSubclassOf"]);
-
-// Colour the existing reflected type expression, including nested containers.
-// This is not a general C++ lexer: only the formatter's type vocabulary is used.
-function typeSignature(property: JMapProperty | undefined): SymbolPreview["signature"] {
-  const text = property ? propertyType(property, short) : "void";
-  return (text.match(/[^<>,*\s]+|[<>,*]|\s+/g) ?? []).map((part) =>
-    /^[<>,*\s]+$/.test(part) ? [part] : [part, primitives.has(part) ? "keyword" : containers.has(part) ? "container" : "type"]
-  );
-}
-
-function propertySignature(property: JMapProperty, role: "field" | "parameter"): SymbolPreview["signature"] {
-  const result: SymbolPreview["signature"] = [...typeSignature(property), [" "], [property.name, role]];
-  if (property.array_dim && property.array_dim > 1) {
-    result.push(["["], [String(property.array_dim), "value"], ["]"]);
-  }
-  return result;
+// Retain the semantic type expression, not its presentation tokens.
+function propertyPreview(property: JMapProperty) {
+  return {
+    name: property.name,
+    type: propertyType(property, short),
+    arrayDim: property.array_dim && property.array_dim > 1 ? property.array_dim : undefined,
+  };
 }
 
 export function createWikiSymbols(meta: Meta, members: Record<number, Members>) {
@@ -75,37 +60,27 @@ export function createWikiSymbols(meta: Meta, members: Record<number, Members>) 
     else byPath.set(name, [index]);
   }
 
-  function signature(target: SymbolTarget): SymbolPreview["signature"] {
+  function preview(target: SymbolTarget, summary?: string): SymbolPreview {
+    const documentation = summary || undefined;
     switch (target.kind) {
       case "type": {
         const [name, , parent, kind] = meta.t[target.index];
-        const result: SymbolPreview["signature"] = [[KINDS[kind].name, "keyword"], [" "], [name, "type"]];
-        if (meta.t[parent]) result.push([" : "], [meta.t[parent][0], "type"]);
-        return result;
+        return { kind: KINDS[kind].name, name, parent: meta.t[parent]?.[0], summary: documentation };
       }
-      case "field": return [...propertySignature(target.property, "field"), [";"]];
+      case "field": return { kind: "field", ...propertyPreview(target.property), summary: documentation };
       case "method": {
         const fn = target.method;
         const ret = returnProperty(fn);
-        const result: SymbolPreview["signature"] = [
-          ...typeSignature(ret), [" "], [fn.name, "method"], ["("],
-        ];
-        const params = parameters(fn).map((param) => propertySignature(param, "parameter"));
-        const length = (tokens: SymbolPreview["signature"]) =>
-          tokens.reduce((sum, [text]) => sum + text.length, 0);
-        const multiline = params.length > 0 &&
-          length(result) + params.reduce((sum, param) => sum + length(param), 0) +
-            2 * (params.length - 1) + 2 > 80;
-        for (const [i, param] of params.entries()) {
-          if (multiline) result.push(["\n  "]);
-          else if (i) result.push([", "]);
-          result.push(...param);
-          if (multiline) result.push([","]);
-        }
-        result.push([multiline ? "\n);" : ");"]);
-        return result;
+        const params = parameters(fn).map(propertyPreview);
+        return {
+          kind: "method",
+          name: fn.name,
+          returnType: ret ? propertyType(ret, short) : undefined,
+          params: params.length ? params : undefined,
+          summary: documentation,
+        };
       }
-      case "value": return [[target.name, "constant"], [" = "], [target.value, "value"]];
+      case "value": return { kind: "value", name: target.name, value: target.value, summary: documentation };
     }
   }
 
@@ -166,10 +141,7 @@ export function createWikiSymbols(meta: Meta, members: Record<number, Members>) 
   ): Generator<[string, SymbolPreview]> {
     for (const [index, path] of paths.entries()) {
       if (byPath.get(path)?.length !== 1 || !safeHref(typeUrl(path))) continue;
-      yield [typeUrl(path), {
-        summary: typeDocs.get(path)?.summaryText ?? "",
-        signature: signature({ index, kind: "type" }),
-      }];
+      yield [typeUrl(path), preview({ index, kind: "type" }, typeDocs.get(path)?.summaryText)];
 
       const entry = members[index];
       if (!entry) continue;
@@ -186,10 +158,7 @@ export function createWikiSymbols(meta: Meta, members: Record<number, Members>) 
       for (const [name, value] of entry.names ?? []) add({ index, kind: "value", name, value });
       for (const [id, target] of targets) {
         if (!target) continue;
-        yield [typeUrl(path, id), {
-          summary: memberDocs.get(path)?.get(memberName(target)!)?.summaryText ?? "",
-          signature: signature(target),
-        }];
+        yield [typeUrl(path, id), preview(target, memberDocs.get(path)?.get(memberName(target)!)?.summaryText)];
       }
     }
   }

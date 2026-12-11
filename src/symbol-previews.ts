@@ -1,17 +1,88 @@
-export interface SymbolPreview {
-  summary: string;
-  signature: [text: string, role?: "keyword" | "container" | "type" | "method" | "field" | "parameter" | "constant" | "value"][];
+import { KINDS, type SearchIndex } from "./types.ts";
+
+export interface PreviewParameter {
+  name: string;
+  type: string;
+  arrayDim?: number;
 }
+
+export type SymbolPreview = { name: string; summary?: string } & (
+  | { kind: "class" | "struct" | "enum"; parent?: string }
+  | { kind: "field"; type: string; arrayDim?: number }
+  | { kind: "method"; returnType?: string; params?: PreviewParameter[] }
+  | { kind: "value"; value: string }
+);
 
 export type SymbolPreviews = Record<string, SymbolPreview>;
 
-// Keep declarations and their members in the same shard. Only fetch the shard
-// required by a hovered link, rather than downloading the whole reflection index.
-export function symbolPreviewAsset(href: string): string {
-  const path = href.split("#", 1)[0];
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < path.length; i++) hash = Math.imul(hash ^ path.charCodeAt(i), 0x01000193);
-  return `assets/symbols/${(hash & 0xff).toString(16).padStart(2, "0")}.json`;
+type Details<T = SymbolPreview> = T extends SymbolPreview ? Omit<T, "kind" | "name"> : never;
+
+export interface SearchPreviewIndex extends SearchIndex {
+  typePreviews: (Details | null)[];
+  memberPreviews: (Details | null)[];
+}
+
+// Search already has names and declaration kinds; do not serialise them twice.
+export function previewDetails(preview: SymbolPreview | undefined): Details | null {
+  if (!preview) return null;
+  const { kind: _kind, name: _name, ...details } = preview;
+  return details;
+}
+
+export function searchPreview(index: SearchPreviewIndex, i: number, member = false): SymbolPreview | null {
+  const details = (member ? index.memberPreviews : index.typePreviews)[i];
+  if (!details) return null;
+  const name = member ? index.n[i] : index.t[i].slice(index.t[i].lastIndexOf(".") + 1);
+  const kind = member
+    ? ({ f: "field", m: "method", v: "value" } as const)[index.k[i] as "f" | "m" | "v"]
+    : KINDS.find((kind) => kind.letter === index.s[i])?.name;
+  // The parallel details array is generated from these same search entries.
+  return kind ? { ...details, name, kind } as SymbolPreview : null;
+}
+
+// Each rendered region owns its indices. Identical hrefs share one entry.
+export class SymbolPreviewTable {
+  private readonly indices = new Map<string, number>();
+  private readonly previews: SymbolPreview[] = [];
+
+  attribute(href: string, preview: SymbolPreview | null | undefined): string {
+    if (!preview) return "";
+    let index = this.indices.get(href);
+    if (index === undefined) {
+      index = this.previews.length;
+      this.indices.set(href, index);
+      this.previews.push(preview);
+    }
+    return ` data-symbol-preview="${index}"`;
+  }
+
+  append(html: string): string {
+    if (!this.previews.length) return html;
+    // Escape the opening delimiter of any possible HTML script end tag.
+    const json = JSON.stringify(this.previews).replaceAll("<", "\\u003c");
+    return html + `<script type="application/json" data-symbol-previews>${json}</script>`;
+  }
+}
+
+// Resolve the markers emitted by the reference renderer and the sanitised wiki
+// HTML only after all documentation is available. Preserve other attributes.
+export function embedSymbolPreviews(
+  html: string,
+  resolve: (href: string) => SymbolPreview | undefined,
+): string {
+  const table = new SymbolPreviewTable();
+  const anchors = html.replace(/<a(?=\s|>)(?:[^"'<>]|"[^"]*"|'[^']*')*>/g, (tag) => {
+    const attrs = [...tag.matchAll(/\s+([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)];
+    const marker = attrs.find((attr) => attr[1] === "data-symbol-preview");
+    if (!marker) return tag;
+    const hrefAttr = attrs.find((attr) => attr[1] === "href");
+    // typeUrl percent-encodes HTML delimiters; ampersands are HTML-escaped.
+    const href = (hrefAttr?.[2] ?? hrefAttr?.[3] ?? hrefAttr?.[4] ?? "")
+      .replace(/&(?:amp|apos|#39|#x27);/g, (entity) => entity === "&amp;" ? "&" : "'");
+    const attribute = table.attribute(href, resolve(href));
+    return tag.slice(0, marker.index) + attribute + tag.slice(marker.index + marker[0].length);
+  });
+  return table.append(anchors);
 }
 
 // Nightfall editor colours by Brandon Coetzee (MIT), with light-mode adaptations.
@@ -25,7 +96,58 @@ const SYNTAX = {
   parameter: "text-[#9846a5] dark:text-[#f3c1ff]",
   constant: "text-[#86601c] dark:text-[#dbbe7f]",
   value: "text-[#a54b18] dark:text-[#ff9668]",
-} satisfies Record<NonNullable<SymbolPreview["signature"][number][1]>, string>;
+} satisfies Record<string, string>;
+
+type Role = keyof typeof SYNTAX;
+type Signature = [text: string, role?: Role][];
+
+const primitives = new Set([
+  "void", "bool", "float", "double", "int8", "int16", "int32", "int64",
+  "uint8", "uint16", "uint32", "uint64", "enum", "struct",
+]);
+const containers = new Set(["TArray", "TSet", "TMap", "TOptional", "TSubclassOf"]);
+
+function typeSignature(text: string): Signature {
+  return (text.match(/[^<>,*\s]+|[<>,*]|\s+/g) ?? []).map((part) =>
+    /^[<>,*\s]+$/.test(part) ? [part] : [part, primitives.has(part) ? "keyword" : containers.has(part) ? "container" : "type"]
+  );
+}
+
+function propertySignature(property: PreviewParameter, role: "field" | "parameter"): Signature {
+  const result: Signature = [...typeSignature(property.type), [" "], [property.name, role]];
+  if (property.arrayDim && property.arrayDim > 1) {
+    result.push(["["], [String(property.arrayDim), "value"], ["]"]);
+  }
+  return result;
+}
+
+// Highlighting tokens and layout are derived at display time, not shipped as data.
+export function symbolSignature(preview: SymbolPreview): Signature {
+  switch (preview.kind) {
+    case "class": case "struct": case "enum": {
+      const result: Signature = [[preview.kind, "keyword"], [" "], [preview.name, "type"]];
+      if (preview.parent) result.push([" : "], [preview.parent, "type"]);
+      return result;
+    }
+    case "field": return [...propertySignature(preview, "field"), [";"]];
+    case "method": {
+      const result: Signature = [...typeSignature(preview.returnType ?? "void"), [" "], [preview.name, "method"], ["("]];
+      const params = (preview.params ?? []).map((param) => propertySignature(param, "parameter"));
+      const length = (tokens: Signature) => tokens.reduce((sum, [text]) => sum + text.length, 0);
+      const multiline = params.length > 0 && length(result) +
+        params.reduce((sum, param) => sum + length(param), 0) + 2 * (params.length - 1) + 2 > 80;
+      for (const [i, param] of params.entries()) {
+        if (multiline) result.push(["\n  "]);
+        else if (i) result.push([", "]);
+        result.push(...param);
+        if (multiline) result.push([","]);
+      }
+      result.push([multiline ? "\n);" : ");"]);
+      return result;
+    }
+    case "value": return [[preview.name, "constant"], [" = "], [preview.value, "value"]];
+  }
+}
 
 const SHOW_DELAY = 450;
 const HIDE_DELAY = 180;
@@ -41,31 +163,27 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
   card.setAttribute("role", "tooltip");
   document.body.append(card);
 
-  const previews = new Map<string, Promise<SymbolPreviews>>();
-  function load(href: string) {
-    const asset = symbolPreviewAsset(href);
-    let pending = previews.get(asset);
-    if (!pending) {
-      pending = fetch(new URL(asset, document.baseURI), { cache: "no-cache" })
-        .then((response) => {
-          if (!response.ok) throw new Error(`Symbol previews: ${response.status}`);
-          return response.json() as Promise<SymbolPreviews>;
-        }).catch((error) => {
-          previews.delete(asset);
-          throw error;
-        });
-      previews.set(asset, pending);
+  // A replaced region has a new script node; old tables can be collected.
+  const tables = new WeakMap<HTMLScriptElement, SymbolPreview[]>();
+  function previewOf(link: HTMLAnchorElement): SymbolPreview | undefined {
+    const index = link.dataset.symbolPreview;
+    if (index === undefined || !/^\d+$/.test(index)) return;
+    const script = link.closest("[data-symbol-preview-scope]")
+      ?.querySelector<HTMLScriptElement>(":scope > script[data-symbol-previews]");
+    if (!script) return;
+    let previews = tables.get(script);
+    if (!previews) {
+      previews = JSON.parse(script.textContent ?? "[]") as SymbolPreview[];
+      tables.set(script, previews);
     }
-    return pending;
+    return previews[Number(index)];
   }
 
   let trigger: HTMLAnchorElement | undefined;
   let showTimer: ReturnType<typeof setTimeout> | undefined;
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
-  let generation = 0;
 
   function close() {
-    generation++;
     clearTimeout(showTimer);
     clearTimeout(hideTimer);
     if (trigger?.getAttribute("aria-describedby") === card.id) trigger.removeAttribute("aria-describedby");
@@ -90,15 +208,11 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
     if (trigger === link) return;
     close();
     trigger = link;
-    const current = generation;
-    showTimer = setTimeout(async () => {
+    showTimer = setTimeout(() => {
       try {
-        const href = link.getAttribute("href");
-        if (!href) return;
-        const data = await load(href);
-        if (current !== generation || trigger !== link || !link.isConnected || !link.matches(":hover, :focus")) return;
-        if (!Object.hasOwn(data, href)) return;
-        const preview = data[href];
+        if (trigger !== link || !link.isConnected || !link.matches(":hover, :focus")) return;
+        const preview = previewOf(link);
+        if (!preview) return;
         card.replaceChildren();
         if (preview.summary) {
           const summary = document.createElement("p");
@@ -109,7 +223,7 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
         const pre = document.createElement("pre");
         pre.className = "overflow-x-auto font-mono text-sm leading-relaxed whitespace-pre dark:text-[#b6c4f2]";
         const code = document.createElement("code");
-        for (const [text, role] of preview.signature) {
+        for (const [text, role] of symbolSignature(preview)) {
           const span = document.createElement("span");
           if (role) span.className = SYNTAX[role];
           span.textContent = text;

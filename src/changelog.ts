@@ -1,4 +1,5 @@
 import { type ChangelogData, type ChangeSet, composeChanges, requireCurrent, validVersion } from "./changes.ts";
+import { embedSymbolPreviews } from "./symbol-previews.ts";
 import {
   type ComparisonFilters,
   type ComparisonContext,
@@ -207,7 +208,12 @@ export function initChangelog(main: HTMLElement, onUrlChange: () => void) {
           : { pkg: path, path: null };
       }
       selection = resolveSelection(filterComparison(comparison, { ...filters, query: "" }, context).packages, selection, context, current);
-      result.innerHTML = renderComparison(comparison, current, filters, selection, context);
+      const previews = archive.typePreviews;
+      result.setAttribute("data-symbol-preview-scope", "");
+      result.innerHTML = embedSymbolPreviews(
+        renderComparison(comparison, current, filters, selection, context),
+        (href) => Object.hasOwn(previews, href) ? previews[href] : undefined,
+      );
       result.hidden = false;
       result.setAttribute("aria-busy", "false");
       showStatus("");

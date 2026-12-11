@@ -1,4 +1,5 @@
 import { sameMember } from "./declaration-equality.ts";
+import type { SymbolPreviews } from "./symbol-previews.ts";
 
 export type TypeKind = "class" | "struct" | "enum";
 
@@ -33,6 +34,7 @@ export interface ChangelogData {
   currentPaths: string[];
   currentParents: Record<string, string>;
   currentKinds: Record<string, TypeKind>;
+  typePreviews: SymbolPreviews;
 }
 
 export function validVersion(version: string): boolean {

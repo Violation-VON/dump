@@ -1,11 +1,10 @@
-import type { SearchIndex } from "./types.ts";
 import { collator, esc, isNative, typeUrl } from "./shared.ts";
 import { initChangelog } from "./changelog.ts";
 import { LINK_DECORATION } from "./reference-style.ts";
-import { initSymbolPreviews } from "./symbol-previews.ts";
+import { initSymbolPreviews, type SearchPreviewIndex, type SymbolPreview, searchPreview, SymbolPreviewTable } from "./symbol-previews.ts";
 
 interface Search {
-  idx: SearchIndex;
+  idx: SearchPreviewIndex;
   names: string[];
   lower: string[];
   memberLower: string[];
@@ -13,11 +12,6 @@ interface Search {
 }
 
 const base = import.meta.env.BASE_URL;
-
-const searchUrls = import.meta.glob<string>("./data/search.json", {
-  query: "?url",
-  import: "default",
-});
 
 const input = document.querySelector<HTMLInputElement>("#q")!;
 const nativeOnly = document.querySelector<HTMLInputElement>("#nat")!;
@@ -93,8 +87,7 @@ async function fetchJson<T>(url: string): Promise<T> {
 }
 
 function getSearch(): Promise<Search> {
-  searchIndex ??= searchUrls["./data/search.json"]()
-    .then((url) => fetchJson<SearchIndex>(url))
+  searchIndex ??= fetchJson<SearchPreviewIndex>(new URL(list.dataset.searchUrl!, document.baseURI).href)
     .then((idx) => {
       const names = idx.t.map((p) => p.slice(p.lastIndexOf(".") + 1));
       const lower = names.map((n) => n.toLowerCase());
@@ -111,8 +104,9 @@ function getSearch(): Promise<Search> {
   return searchIndex;
 }
 
-function item(path: string, id: string, badge: string, label: string) {
-  return `<a data-symbol-preview class="${ITEM}" href="${esc(typeUrl(path) + id)}" title="${
+function item(table: SymbolPreviewTable, preview: SymbolPreview | null, path: string, id: string, badge: string, label: string) {
+  const href = typeUrl(path) + id;
+  return `<a${table.attribute(href, preview)} class="${ITEM}" href="${esc(href)}" title="${
     esc(path)
   }"><span class="${BADGE}">${badge}</span>${esc(label)}</a>`;
 }
@@ -148,6 +142,7 @@ async function renderList() {
   if (token !== listToken) return;
 
   const { idx, names, lower, memberLower, order } = s;
+  const table = new SymbolPreviewTable();
   const shown = (i: number) => !nat || isNative(idx.t[i]);
   let th = "";
   let ts = 0;
@@ -157,7 +152,7 @@ async function renderList() {
     total++;
     if (ts < 400) {
       ts++;
-      th += item(idx.t[i], "", idx.s[i], names[i]);
+      th += item(table, searchPreview(idx, i), idx.t[i], "", idx.s[i], names[i]);
     }
   }
   let h = `<h3 class="${SIDEBAR_HEADING}">Types (${total.toLocaleString()}${
@@ -172,6 +167,8 @@ async function renderList() {
       if (++n > 200) break;
       const m = idx.k[i] === "m";
       mh += item(
+        table,
+        searchPreview(idx, i, true),
         idx.t[idx.o[i]],
         `#${encodeURIComponent(m ? `${idx.n[i]}()` : idx.n[i])}`,
         idx.k[i],
@@ -183,7 +180,7 @@ async function renderList() {
     }</h3>${mh || `<p class="${SIDEBAR_HEADING}">No matches</p>`}`;
   }
   closeSymbolPreview();
-  list.innerHTML = h;
+  list.innerHTML = table.append(h);
   markCurrent();
 }
 

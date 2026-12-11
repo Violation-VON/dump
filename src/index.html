@@ -71,10 +71,10 @@
           <label class="mt-1.5 block text-steel-700 dark:text-steel-600"><input
               type="checkbox" id="nat" checked class="my-0.75 mr-0.75 ml-1 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-azure-700 dark:focus-visible:outline-azure-300"> Native only (/Script)</label>
         </div>
-        <div id="list"
+        <div id="list" data-symbol-preview-scope data-search-url="{{ searchUrl }}"
           class="focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-azure-700 dark:focus-visible:outline-azure-300 flex-1 overflow-auto py-1.5 font-mono text-sm"></div>
       </aside>
-      <main tabindex="-1"
+      <main tabindex="-1" data-symbol-preview-scope
         class="focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-azure-700 dark:focus-visible:outline-azure-300 min-w-0 flex-1 overflow-auto px-7 pt-5 pb-15 max-md:p-4">
         {{{main}}}
       </main>

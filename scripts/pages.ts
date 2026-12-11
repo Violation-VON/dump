@@ -5,9 +5,9 @@ import { type Page, Renderer } from "../src/render.ts";
 import { type ChangelogData, type History, composeChanges, requireCurrent } from "../src/changes.ts";
 import { changesPage } from "../src/render-changes.ts";
 import { esc, pkgUrl, typeUrl } from "../src/shared.ts";
-import { KINDS, type Members, type Meta } from "../src/types.ts";
+import { KINDS, type Members, type Meta, type SearchIndex } from "../src/types.ts";
 import { loadWikiDescriptions } from "./wiki-docs.ts";
-import { symbolPreviewAsset, type SymbolPreviews } from "../src/symbol-previews.ts";
+import { embedSymbolPreviews, previewDetails, type SearchPreviewIndex } from "../src/symbol-previews.ts";
 import { write as writeFile } from "./write.ts";
 
 const DATA = "src/data";
@@ -53,6 +53,7 @@ if (history.changes.length) {
 }
 
 const { packageDocs, typeDocs, memberDocs, symbolPreviews } = await loadWikiDescriptions(meta, members, versions);
+const previews = new Map(symbolPreviews);
 
 const site = new Renderer(
   meta,
@@ -76,9 +77,23 @@ const historyData: ChangelogData = {
   currentPaths: [...current].sort(),
   currentParents,
   currentKinds,
+  typePreviews: Object.fromEntries([...previews].filter(([href]) => !href.includes("#"))),
 };
 const historyJson = JSON.stringify(historyData);
 const historyUrl = `assets/changelog-${await assetHash(historyJson)}.json`;
+
+// Search results are generated in the browser; enrich the existing index with
+// parallel preview arrays instead of requesting additional assets on hover.
+const search: SearchIndex = JSON.parse(await Deno.readTextFile(`${DATA}/search.json`));
+const searchData: SearchPreviewIndex = {
+  ...search,
+  typePreviews: search.t.map((path) => previewDetails(previews.get(typeUrl(path)))),
+  memberPreviews: search.n.map((name, i) =>
+    previewDetails(previews.get(typeUrl(search.t[search.o[i]], search.k[i] === "m" ? `${name}()` : name)))
+  ),
+};
+const searchJson = JSON.stringify(searchData);
+const searchUrl = `assets/search-${await assetHash(searchJson)}.json`;
 
 interface Entry {
   file: string;
@@ -116,18 +131,7 @@ async function assetHash(text: string): Promise<string> {
 
 const write = (path: string, text: string) => writeFile(join(OUT, path), text);
 await write(historyUrl, historyJson);
-const previewShards = new Map<string, SymbolPreviews>();
-for (const [href, preview] of symbolPreviews) {
-  const asset = symbolPreviewAsset(href);
-  let shard = previewShards.get(asset);
-  if (!shard) {
-    shard = Object.create(null) as SymbolPreviews;
-    previewShards.set(asset, shard);
-  }
-  shard[href] = preview;
-}
-for (const [asset, shard] of previewShards) await write(asset, JSON.stringify(shard));
-previewShards.clear();
+await write(searchUrl, searchJson);
 
 function breadcrumbs(crumbs: Page["crumbs"]): string {
   if (!siteUrl || !crumbs.length) return "";
@@ -185,7 +189,8 @@ for (const { file, url, page } of pages()) {
       }&output=webp&ll&w=1200&h=600`
       : "",
     jsonld: breadcrumbs(page.crumbs),
-    main: page.main,
+    searchUrl,
+    main: embedSymbolPreviews(page.main, (href) => previews.get(href)),
   });
   if (page.card && cardUrl) {
     batch.push(write(decodeURIComponent(cardUrl), page.card));
