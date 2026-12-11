@@ -45,41 +45,7 @@ Copy-Item "$repo\server\main.lua" "$mods\JMapDumper\Scripts\main.lua"
 Set-Content "$mods\mods.txt" 'JMapDumper : 1' -Encoding ascii
 $settings = "$ue4ss\UE4SS-settings.ini"
 $ini = Get-Content $settings -Raw
-$ini = $ini -replace '(?m)^(ConsoleEnabled|GuiConsoleEnabled|EnableDumping)\s*=.*
-$config = Join-Path $server 'TheIsle\Saved\Config\WindowsServer'
-New-Item -ItemType Directory -Path $config -Force | Out-Null
-Copy-Item "$repo\server\Game.ini", "$repo\server\Engine.ini" $config -Force
-
-$process = Start-Process "$bin\TheIsleServer-Win64-Shipping.exe" -WorkingDirectory $bin `
-    -ArgumentList '-log', '-forcelogflush', '-unattended', '-nullrhi', '-nosound' -PassThru
-try {
-    $deadline = (Get-Date).AddMinutes(15)
-    do {
-        if ($process.HasExited) { throw 'Server exited before generating a JMap' }
-        if ((Get-Date) -ge $deadline) { throw 'JMap dump timed out' }
-        Start-Sleep -Seconds 2
-        $completed = Select-String -Path "$ue4ss\UE4SS.log" -Pattern '\[JMapGenerator\] Output file: (.+\.jmap)\s*$' -ErrorAction SilentlyContinue | Select-Object -Last 1
-    } until ($completed)
-    $dump = $completed.Matches[0].Groups[1].Value.Trim()
-    if (![IO.Path]::IsPathRooted($dump)) { $dump = Join-Path $ue4ss $dump }
-} finally {
-    if (!$process.HasExited) {
-        $process.Kill()
-        $process.WaitForExit()
-    }
-    Get-ChildItem $logs, $ue4ss -Filter '*.log' -File -ErrorAction SilentlyContinue |
-        ForEach-Object { Get-Content $_.FullName -Tail 30 -ErrorAction SilentlyContinue }
-}
-
-$version = Get-ChildItem $logs -Filter '*.log' -File |
-    Select-String 'LogNetVersion: Set ProjectVersion to (\d+(?:\.\d+)+)' |
-    Select-Object -Last 1
-if (!$version) { throw 'Game version not found in server log' }
-New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
-Copy-Item -LiteralPath $dump -Destination "$OutputDirectory\UE4SS.jmap"
-Set-Content "$OutputDirectory\VERSION" $version.Matches[0].Groups[1].Value -Encoding ascii
-Set-Content "$OutputDirectory\STEAM_BUILD_ID" $buildId -Encoding ascii
-, '$1 = 0'
+$ini = $ini -replace '(?m)^(ConsoleEnabled|GuiConsoleEnabled)\s*=[^\r\n]*', '$1 = 0'
 Set-Content $settings $ini -NoNewline
 $config = Join-Path $server 'TheIsle\Saved\Config\WindowsServer'
 New-Item -ItemType Directory -Path $config -Force | Out-Null
