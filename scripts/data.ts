@@ -4,7 +4,7 @@ import { write } from "./write.ts";
 
 const OUT = "src/data";
 const STAMP = `${OUT}/stamp`;
-const SOURCES = ["scripts/data.ts", "scripts/parse.ts", "src/types.ts"];
+const SOURCES = ["scripts/data.ts", "scripts/parse.ts", "src/types.ts", "src/jmap.ts"];
 
 function hex(buffer: ArrayBuffer): string {
   return Array.from(
@@ -54,17 +54,17 @@ function writeSearch(model: Model) {
     k: "",
   };
   for (const [i, entry] of model.entries) {
-    for (const f of entry.f) {
-      index.n.push(f[0]);
+    for (const f of entry.properties) {
+      index.n.push(f.name);
       index.o.push(i);
       index.k += "f";
     }
-    for (const m of entry.m) {
-      index.n.push(m[0]);
+    for (const m of entry.functions) {
+      index.n.push(m.name);
       index.o.push(i);
       index.k += "m";
     }
-    for (const v of entry.v ?? []) {
+    for (const v of entry.names ?? []) {
       index.n.push(v[0]);
       index.o.push(i);
       index.k += "v";
@@ -73,7 +73,7 @@ function writeSearch(model: Model) {
   return writeJson(`${OUT}/search.json`, index);
 }
 
-const dump = "UE4SS_ObjectDump.txt";
+const dump = "UE4SS.jmap";
 const stamp = await fingerprint(dump);
 
 if (await readStamp() === stamp) {
@@ -82,7 +82,7 @@ if (await readStamp() === stamp) {
   console.log(`Parsing ${dump}`);
   const model = await parseDump(dump);
   if (!model.types.length) {
-    throw new Error("No types found. Is this a UE4SS object dump?");
+    throw new Error("No types found. Is this a UE4SS JMap?");
   }
 
   await Deno.remove(OUT, { recursive: true }).catch((e) => {

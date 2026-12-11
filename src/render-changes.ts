@@ -1,3 +1,4 @@
+import { sameMember, typeEqual } from "./declaration-equality.ts";
 import {
   type ChangeSet,
   compareKeys,
@@ -180,7 +181,7 @@ export function filterComparison(change: ChangeSet, filters: ComparisonFilters, 
       ? detectRenames(type.members) : type.members;
     const members = paired.map((member) => displayMember(member, filters.offsets))
       .filter((member) => {
-        if (member.oldName !== undefined || member.before !== member.after) return true;
+        if (member.oldName !== undefined || !sameMember(member)) return true;
         hiddenOffsets++;
         return false;
       }).filter(included);
@@ -339,7 +340,8 @@ function methodDiff(a: string | null, b: string | null, nameLink: string, links:
   let i = 0, j = 0;
   while (i < old.length || j < next.length) {
     if (i < old.length && j < next.length && key(old[i]) === key(next[j])) {
-      args.push(inlineDiff(old[i++], next[j++], links));
+      const a = old[i++], b = next[j++];
+      args.push(typeEqual(a.slice(0, a.lastIndexOf(" ")), b.slice(0, b.lastIndexOf(" "))) ? declaration(b, links) : inlineDiff(a, b, links));
     } else if (i < old.length && (j === next.length || lengths[(i + 1) * width + j] >= lengths[i * width + j + 1])) {
       args.push(inlineDiff(old[i++], null, links));
     } else {
@@ -466,6 +468,10 @@ function memberRows(member: DisplayMember, offsets: boolean, links: ReferenceLin
   const diff = (a: string | null, b: string | null) => complete
     ? declaration(b ?? a ?? "", links)
     : inlineDiff(a, b, links);
+  const typeDiff = (a: string | null, b: string | null) => a !== null && b !== null && typeEqual(a, b)
+    ? declaration(b, links) : diff(a, b);
+  const offsetDiff = (a: string | null, b: string | null) => a !== null && b !== null && (!a || !b)
+    ? declaration(b || a, links) : diff(a, b);
   const marker = whole ? "" : `<td class="${STATUS_CELL}">${changeLabel(member)}</td>`;
   const left = `class="${NUM} font-mono"`;
   const body = `class="${CELL} font-mono whitespace-pre-wrap"`;
@@ -477,13 +483,13 @@ function memberRows(member: DisplayMember, offsets: boolean, links: ReferenceLin
   if (category === "field") {
     const a = fieldParts(before, oldName ?? name), b = fieldParts(after, name);
     if ((before === null || a) && (after === null || b)) {
-      return `${row}${marker}<td ${left}>${diff(a?.[0] ?? null, b?.[0] ?? null)}</td><td ${body}>${anchor}</td>${offsets ? `<td ${left}>${diff(a?.[2] ?? null, b?.[2] ?? null)}</td>` : ""}</tr>`;
+      return `${row}${marker}<td ${left}>${typeDiff(a?.[0] ?? null, b?.[0] ?? null)}</td><td ${body}>${anchor}</td>${offsets ? `<td ${left}>${offsetDiff(a?.[2] ?? null, b?.[2] ?? null)}</td>` : ""}</tr>`;
     }
   }
   if (category === "method") {
     const a = methodParts(before, oldName ?? name), b = methodParts(after, name);
     if ((before === null || a) && (after === null || b)) {
-      return `${row}${marker}<td ${left}>${diff(a?.[0] ?? null, b?.[0] ?? null)}</td><td ${body}>${methodDiff(a?.[1] ?? null, b?.[1] ?? null, anchor, links, complete)}</td></tr>`;
+      return `${row}${marker}<td ${left}>${typeDiff(a?.[0] ?? null, b?.[0] ?? null)}</td><td ${body}>${methodDiff(a?.[1] ?? null, b?.[1] ?? null, anchor, links, complete)}</td></tr>`;
     }
   }
   if (category === "value") {

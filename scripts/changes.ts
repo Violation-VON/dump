@@ -2,7 +2,7 @@ import { type ChangeSet, type History, insertChange, totals, validatePair, versi
 import { diffModels } from "./diff.ts";
 import { parseDump } from "./parse.ts";
 
-export const DUMP = "UE4SS_ObjectDump.txt";
+export const DUMP = "UE4SS.jmap";
 export const VERSION = "VERSION";
 export const HISTORY = "changes.json";
 
@@ -30,7 +30,7 @@ export async function compareDumps(
   }
   const newModel = await parseDump(newDump);
   if (!newModel.types.length) {
-    throw new Error(`No types found in ${newDump}. Is this a UE4SS object dump?`);
+    throw new Error(`No types found in ${newDump}. Is this a UE4SS JMap?`);
   }
   const change = diffModels(oldModel, newModel, from, to);
   const counts = totals(change);

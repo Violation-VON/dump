@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - UE4SS_ObjectDump.txt
+      - UE4SS.jmap
       - VERSION
       - changes.json
       - src/**
@@ -36,7 +36,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: src/data
-          key: data-${{ hashFiles('UE4SS_ObjectDump.txt', 'scripts/data.ts', 'scripts/parse.ts', 'src/types.ts') }}
+          key: data-${{ hashFiles('UE4SS.jmap', 'scripts/data.ts', 'scripts/parse.ts', 'src/types.ts', 'src/jmap.ts') }}
       - if: steps.data.outputs.cache-hit != 'true'
         run: |
           git lfs pull
