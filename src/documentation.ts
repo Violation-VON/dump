@@ -1,6 +1,7 @@
-/** Sanitised HTML and plain-text summary for a package or type. */
+/** Sanitised full description and first-paragraph summaries for a package or type. */
 export interface DeclarationDocumentation {
   html: string;
+  summary: string;
   summaryText: string;
   version?: string;
 }

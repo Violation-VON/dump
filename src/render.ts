@@ -264,7 +264,7 @@ export class Renderer {
           return `<tr class="${ROW}"><td class="${CELL} w-px whitespace-nowrap"><a class="${LINK}" href="${
             esc(pkgUrl(p))
           }">${esc(label(p))}</a></td>` +
-            descriptionCell(description?.html, this.packageStaleIcon(p)) +
+            descriptionCell(description?.summary, this.packageStaleIcon(p)) +
             `${showVersions ? this.versionCell(this.lastChanges.packages.get(p), p) : ""}<td class="${DIM_CELL}">${n.toLocaleString()}</td></tr>`;
         })
         .join("") +
@@ -316,7 +316,7 @@ export class Renderer {
             return `<tr class="${ROW}"><td class="${TYPE_CELL}">${
               KINDS[c.kind].name
             }</td><td class="${CELL} w-px whitespace-nowrap">${this.link(c)}</td>` +
-              descriptionCell(description?.html, this.staleIcon(description, this.lastChanges.declarations.get(c.path), this.lastChanges.added.get(c.path))) +
+              descriptionCell(description?.summary, this.staleIcon(description, this.lastChanges.declarations.get(c.path), this.lastChanges.added.get(c.path))) +
               (showVersions ? this.versionCell(this.lastChanges.types.get(c.path), c.path) : "") +
               "</tr>";
           })

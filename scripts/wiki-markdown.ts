@@ -64,7 +64,7 @@ function declarationSource(source: string) {
     : { source, version: undefined };
 }
 
-/** Render a description and extract its first paragraph for metadata. */
+/** Render a description and extract its first paragraph as HTML and plain text. */
 export function renderWikiDescription(source: string, resolve?: ResolveSymbol): DeclarationDocumentation {
   const env: WikiEnvironment = { resolve, links: new Set() };
   const declaration = declarationSource(source);
@@ -74,37 +74,40 @@ export function renderWikiDescription(source: string, resolve?: ResolveSymbol): 
   };
 }
 
-function summaryOf(tokens: ReturnType<typeof markdown.parse>): string {
+function renderSummary(
+  tokens: ReturnType<typeof markdown.parse>,
+  env: WikiEnvironment,
+): Pick<DeclarationDocumentation, "summary" | "summaryText"> {
+  const start = tokens.findIndex((token) => token.type === "paragraph_open" && token.level === 0);
+  if (start === -1) return { summary: "", summaryText: "" };
+  const paragraph = tokens.slice(start, start + 3);
   let summaryText = "";
-  for (let i = 0; i < tokens.length; i++) {
-    if (tokens[i].type !== "paragraph_open" || tokens[i].level !== 0) continue;
-    for (const token of tokens[i + 1]?.children ?? []) {
-      switch (token.type) {
-        case "text":
-          summaryText += token.content;
-          break;
-        case "code_inline":
-          summaryText += (token.meta as SymbolLink | null)?.label ?? token.content;
-          break;
-        case "softbreak":
-        case "hardbreak":
-          summaryText += " ";
-          break;
-      }
+  for (const token of paragraph[1]?.children ?? []) {
+    switch (token.type) {
+      case "text":
+        summaryText += token.content;
+        break;
+      case "code_inline":
+        summaryText += (token.meta as SymbolLink | null)?.label ?? token.content;
+        break;
+      case "softbreak":
+      case "hardbreak":
+        summaryText += " ";
+        break;
     }
-    break;
   }
-  return summaryText.replace(/\s+/g, " ").trim();
+  return {
+    summary: sanitizeWikiHtml(markdown.renderer.render(paragraph, markdown.options, env), env),
+    summaryText: summaryText.replace(/\s+/g, " ").trim(),
+  };
 }
 
 function renderDescription(
   tokens: ReturnType<typeof markdown.parse>,
   env: WikiEnvironment,
 ): DeclarationDocumentation {
-  return {
-    html: sanitizeWikiHtml(markdown.renderer.render(tokens, markdown.options, env), env),
-    summaryText: summaryOf(tokens),
-  };
+  const html = sanitizeWikiHtml(markdown.renderer.render(tokens, markdown.options, env), env);
+  return { html, ...renderSummary(tokens, env) };
 }
 
 function sanitizeWikiHtml(html: string, env: WikiEnvironment): string {
@@ -156,7 +159,7 @@ export function renderWikiDeclaration(source: string, resolve?: ResolveSymbol) {
   const render = (start: number, end: number) =>
     sanitizeWikiHtml(markdown.renderer.render(tokens.slice(start, end), markdown.options, env), env);
 
-  let description: DeclarationDocumentation = { html: "", summaryText: "" };
+  let description: DeclarationDocumentation = { html: "", summary: "", summaryText: "" };
   const members: ParsedMember[] = [];
   let name: string | undefined;
   let version: string | undefined;
@@ -231,15 +234,10 @@ export function renderWikiDeclaration(source: string, resolve?: ResolveSymbol) {
       i += 2;
     }
     member.hasMethodSections = sections.length > 0;
-    const html = render(start, descriptionEnd);
-    for (let i = start; i < descriptionEnd; i++) {
-      if (tokens[i].type === "paragraph_open" && tokens[i].level === 0) {
-        member.documentation.summary = render(i, i + 3);
-        member.documentation.summaryText = summaryOf(tokens.slice(i, i + 3));
-        break;
-      }
-    }
-    if (html !== member.documentation.summary) member.documentation.detail = html;
+    const { html, summary, summaryText } = renderDescription(tokens.slice(start, descriptionEnd), env);
+    member.documentation.summary = summary;
+    member.documentation.summaryText = summaryText;
+    if (html !== summary) member.documentation.detail = html;
 
     for (const sectionName of ["Params", "Returns"] as const) {
       const matching = sections.filter((section) => section.name === sectionName);
