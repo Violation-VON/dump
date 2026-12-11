@@ -106,9 +106,7 @@ function getSearch(): Promise<Search> {
 
 function item(table: SymbolPreviewTable, preview: SymbolPreview | null, path: string, id: string, badge: string, label: string) {
   const href = typeUrl(path) + id;
-  return `<a${table.attribute(href, preview)} class="${ITEM}" href="${esc(href)}" title="${
-    esc(path)
-  }"><span class="${BADGE}">${badge}</span>${esc(label)}</a>`;
+  return `<a${table.attribute(href, preview)} class="${ITEM}" href="${esc(href)}"><span class="${BADGE}">${badge}</span>${esc(label)}</a>`;
 }
 
 function markCurrent() {

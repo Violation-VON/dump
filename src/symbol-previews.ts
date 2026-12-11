@@ -197,6 +197,20 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
     const gap = 6;
     const width = card.offsetWidth;
     const height = card.offsetHeight;
+    if (link.closest("#list")) {
+      const range = document.createRange();
+      range.selectNodeContents(link);
+      // Range geometry includes clipped text. Cap it at the visible content
+      // edge, where the ellipsis appears for a truncated search result.
+      const contentRight = rect.left + link.clientLeft + link.clientWidth -
+        parseFloat(getComputedStyle(link).paddingRight);
+      const right = Math.min(range.getBoundingClientRect().right, contentRight) + gap;
+      if (right + width <= innerWidth - margin) {
+        card.style.left = `${right}px`;
+        card.style.top = `${Math.max(margin, Math.min(rect.top, innerHeight - height - margin))}px`;
+        return;
+      }
+    }
     const below = rect.bottom + gap;
     const above = rect.top - gap - height;
     card.style.left = `${Math.max(margin, Math.min(rect.left, innerWidth - width - margin))}px`;
@@ -221,13 +235,24 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
           card.append(summary);
         }
         const pre = document.createElement("pre");
-        pre.className = "overflow-x-auto font-mono text-sm leading-relaxed whitespace-pre dark:text-[#b6c4f2]";
+        pre.className = "overflow-hidden font-mono text-sm leading-relaxed dark:text-[#b6c4f2]";
         const code = document.createElement("code");
+        const newLine = () => {
+          const line = document.createElement("span");
+          line.className = "block overflow-hidden text-ellipsis whitespace-pre";
+          code.append(line);
+          return line;
+        };
+        let line = newLine();
         for (const [text, role] of symbolSignature(preview)) {
-          const span = document.createElement("span");
-          if (role) span.className = SYNTAX[role];
-          span.textContent = text;
-          code.append(span);
+          for (const [i, part] of text.split("\n").entries()) {
+            if (i) line = newLine();
+            if (!part) continue;
+            const span = document.createElement("span");
+            if (role) span.className = SYNTAX[role];
+            span.textContent = part;
+            line.append(span);
+          }
         }
         pre.append(code);
         card.append(pre);
