@@ -41,13 +41,28 @@ function safeHref(href: string): boolean {
 }
 
 const short = (path: string) => path.slice(path.lastIndexOf(".") + 1);
-const typeText = (property: JMapProperty) => propertyType(property, short);
+const primitives = new Set([
+  "void", "bool", "float", "double", "int8", "int16", "int32", "int64",
+  "uint8", "uint16", "uint32", "uint64", "enum", "struct",
+]);
 
-function propertySignature(property: JMapProperty): SymbolPreview["signature"] {
-  return [[typeText(property), "type"], [" "], [property.name, "name"],
-    ...(property.array_dim && property.array_dim > 1
-      ? [[`[${property.array_dim}]`, "value"] as [string, "value"]]
-      : [])];
+const containers = new Set(["TArray", "TSet", "TMap", "TOptional", "TSubclassOf"]);
+
+// Colour the existing reflected type expression, including nested containers.
+// This is not a general C++ lexer: only the formatter's type vocabulary is used.
+function typeSignature(property: JMapProperty | undefined): SymbolPreview["signature"] {
+  const text = property ? propertyType(property, short) : "void";
+  return (text.match(/[^<>,*\s]+|[<>,*]|\s+/g) ?? []).map((part) =>
+    /^[<>,*\s]+$/.test(part) ? [part] : [part, primitives.has(part) ? "keyword" : containers.has(part) ? "container" : "type"]
+  );
+}
+
+function propertySignature(property: JMapProperty, role: "field" | "parameter"): SymbolPreview["signature"] {
+  const result: SymbolPreview["signature"] = [...typeSignature(property), [" "], [property.name, role]];
+  if (property.array_dim && property.array_dim > 1) {
+    result.push(["["], [String(property.array_dim), "value"], ["]"]);
+  }
+  return result;
 }
 
 export function createWikiSymbols(meta: Meta, members: Record<number, Members>) {
@@ -65,25 +80,33 @@ export function createWikiSymbols(meta: Meta, members: Record<number, Members>) 
     switch (target.kind) {
       case "type": {
         const [name, , parent, kind] = meta.t[target.index];
-        const result: SymbolPreview["signature"] = [[KINDS[kind].name, "type"], [" "], [name, "name"]];
+        const result: SymbolPreview["signature"] = [[KINDS[kind].name, "keyword"], [" "], [name, "type"]];
         if (meta.t[parent]) result.push([" : "], [meta.t[parent][0], "type"]);
         return result;
       }
-      case "field": return [...propertySignature(target.property), [";"]];
+      case "field": return [...propertySignature(target.property, "field"), [";"]];
       case "method": {
         const fn = target.method;
         const ret = returnProperty(fn);
         const result: SymbolPreview["signature"] = [
-          [ret ? typeText(ret) : "void", "type"], [" "], [fn.name, "name"], ["("],
+          ...typeSignature(ret), [" "], [fn.name, "method"], ["("],
         ];
-        for (const [i, param] of parameters(fn).entries()) {
-          if (i) result.push([", "]);
-          result.push(...propertySignature(param));
+        const params = parameters(fn).map((param) => propertySignature(param, "parameter"));
+        const length = (tokens: SymbolPreview["signature"]) =>
+          tokens.reduce((sum, [text]) => sum + text.length, 0);
+        const multiline = params.length > 0 &&
+          length(result) + params.reduce((sum, param) => sum + length(param), 0) +
+            2 * (params.length - 1) + 2 > 80;
+        for (const [i, param] of params.entries()) {
+          if (multiline) result.push(["\n  "]);
+          else if (i) result.push([", "]);
+          result.push(...param);
+          if (multiline) result.push([","]);
         }
-        result.push([");"]);
+        result.push([multiline ? "\n);" : ");"]);
         return result;
       }
-      case "value": return [[target.name, "name"], [" = "], [target.value, "value"]];
+      case "value": return [[target.name, "constant"], [" = "], [target.value, "value"]];
     }
   }
 
@@ -146,10 +169,9 @@ export function createWikiSymbols(meta: Meta, members: Record<number, Members>) 
     return Object.fromEntries([...used].map(([href, target]) => {
       const path = paths[target.index];
       const name = memberName(target);
-      const title = name === undefined ? path : `${path}.${name}${target.kind === "method" ? "()" : ""}`;
       const summary = name === undefined ? typeDocs.get(path)?.summaryText
         : memberDocs.get(path)?.get(name)?.summaryText;
-      return [href, { title, summary: summary ?? "", signature: signature(target) }];
+      return [href, { summary: summary ?? "", signature: signature(target) }];
     }));
   }
 

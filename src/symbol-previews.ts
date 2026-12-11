@@ -1,10 +1,22 @@
 export interface SymbolPreview {
-  title: string;
   summary: string;
-  signature: [text: string, role?: "type" | "name" | "value"][];
+  signature: [text: string, role?: "keyword" | "container" | "type" | "method" | "field" | "parameter" | "constant" | "value"][];
 }
 
 export type SymbolPreviews = Record<string, SymbolPreview>;
+
+// Nightfall editor colours by Brandon Coetzee (MIT), with light-mode adaptations.
+// https://github.com/coeiico/jetbrains-nightfall-theme/blob/412e18f856f47c98cabc7dd9733486559ec26270/src/main/resources/nightfall.xml
+const SYNTAX = {
+  keyword: "text-[#8440a0] dark:text-[#b877db] italic",
+  container: "text-[#18764f] dark:text-[#64d1a9] italic",
+  type: "text-[#86601c] dark:text-[#dbbe7f]",
+  method: "text-[#a64e29] dark:text-[#fab795]",
+  field: "text-[#096f8c] dark:text-[#34d3fb]",
+  parameter: "text-[#9846a5] dark:text-[#f3c1ff]",
+  constant: "text-[#86601c] dark:text-[#dbbe7f]",
+  value: "text-[#a54b18] dark:text-[#ff9668]",
+} satisfies Record<NonNullable<SymbolPreview["signature"][number][1]>, string>;
 
 const SHOW_DELAY = 450;
 const HIDE_DELAY = 180;
@@ -12,9 +24,12 @@ const HIDE_DELAY = 180;
 export function initSymbolPreviews(main: HTMLElement): () => void {
   const card = document.createElement("div");
   card.id = "symbol-preview";
-  card.className = "symbol-preview";
+  card.className =
+    "fixed z-50 w-max max-w-[min(--spacing(176),calc(100dvw_-_--spacing(4)))] max-h-[calc(100dvh_-_--spacing(4))] overflow-auto wrap-anywhere rounded-xl px-3 py-2.5 space-y-2 bg-steel-50 dark:bg-[#1c1e26] text-sm text-ink-700 dark:text-steel-100 " +
+    "inset-ring inset-ring-black/10 dark:inset-ring-white/5 shadow-lg shadow-ink-950/20 dark:shadow-black/50 " +
+    "transition-[opacity,translate,display] transition-discrete duration-[160ms] ease-out motion-reduce:transition-none " +
+    "starting:opacity-0 starting:translate-y-1 not-data-open:hidden not-data-open:opacity-0 not-data-open:translate-y-1 not-data-open:pointer-events-none";
   card.setAttribute("role", "tooltip");
-  card.hidden = true;
   document.body.append(card);
 
   let previews: Promise<SymbolPreviews> | undefined;
@@ -41,7 +56,7 @@ export function initSymbolPreviews(main: HTMLElement): () => void {
     clearTimeout(hideTimer);
     if (trigger?.getAttribute("aria-describedby") === card.id) trigger.removeAttribute("aria-describedby");
     trigger = undefined;
-    card.hidden = true;
+    card.removeAttribute("data-open");
   }
 
   function position(link: HTMLAnchorElement) {
@@ -70,26 +85,25 @@ export function initSymbolPreviews(main: HTMLElement): () => void {
         if (current !== generation || trigger !== link || !link.isConnected || !link.matches(":hover, :focus")) return;
         if (!Object.hasOwn(data, href)) return;
         const preview = data[href];
-        const title = document.createElement("div");
-        title.className = "symbol-preview-title";
-        title.textContent = preview.title;
-        card.replaceChildren(title);
+        card.replaceChildren();
         if (preview.summary) {
           const summary = document.createElement("p");
+          summary.className = "font-sans leading-relaxed";
           summary.textContent = preview.summary;
           card.append(summary);
         }
         const pre = document.createElement("pre");
+        pre.className = "overflow-x-auto font-mono text-sm leading-relaxed whitespace-pre dark:text-[#b6c4f2]";
         const code = document.createElement("code");
         for (const [text, role] of preview.signature) {
           const span = document.createElement("span");
-          if (role) span.className = `symbol-preview-${role}`;
+          if (role) span.className = SYNTAX[role];
           span.textContent = text;
           code.append(span);
         }
         pre.append(code);
         card.append(pre);
-        card.hidden = false;
+        card.setAttribute("data-open", "");
         position(link);
         if (!link.hasAttribute("aria-describedby")) link.setAttribute("aria-describedby", card.id);
       } catch {
