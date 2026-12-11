@@ -1,10 +1,12 @@
 import MarkdownIt from "markdown-it";
+import { esc } from "../src/shared.ts";
+import type { ResolveSymbol, SymbolLink } from "./wiki-symbols.ts";
 import type { DeclarationDocumentation, MemberDocumentation } from "../src/documentation.ts";
 // @ts-types="npm:@types/sanitize-html@^2.16.2"
 import sanitizeHtml from "sanitize-html";
 
 function allowedLink(href: string): boolean {
-  // Only explicit HTTP(S) destinations. No relative, protocol-relative,
+  // Authored links must be explicit HTTP(S) destinations. No relative, protocol-relative,
   // executable, local-file or credential-bearing URLs.
   if (!/^https?:\/\//i.test(href)) return false;
   try {
@@ -22,6 +24,38 @@ markdown.validateLink = allowedLink;
 // a link to the image. Never emit an image or load a remote resource.
 markdown.renderer.rules.image = () => "";
 
+interface WikiEnvironment {
+  resolve?: ResolveSymbol;
+  links: Set<string>;
+}
+
+// Keep the original token content for headings and parameter parsing. Only
+// standalone code spans in prose can become links; explicit Markdown links win.
+markdown.core.ruler.after("inline", "wiki_symbols", (state) => {
+  const env = state.env as WikiEnvironment;
+  if (!env.resolve) return;
+  for (const [i, token] of state.tokens.entries()) {
+    if (token.type !== "inline" || state.tokens[i - 1]?.type === "heading_open") continue;
+    let inLink = false;
+    for (const child of token.children ?? []) {
+      if (child.type === "link_open") inLink = true;
+      else if (child.type === "link_close") inLink = false;
+      else if (child.type === "code_inline" && !inLink) {
+        const link = env.resolve(child.content);
+        if (link) child.meta = link;
+      }
+    }
+  }
+});
+const renderCode = markdown.renderer.rules.code_inline!;
+markdown.renderer.rules.code_inline = (tokens, index, options, environment, renderer) => {
+  const link = tokens[index].meta as SymbolLink | null;
+  if (!link) return renderCode(tokens, index, options, environment, renderer);
+  const env = environment as WikiEnvironment;
+  env.links.add(link.href);
+  return `<a href="${esc(link.href)}" data-symbol-preview="true"><code>${esc(link.label)}</code></a>`;
+};
+
 // A leading version line provides the declaration and default member version.
 function declarationSource(source: string) {
   const match = /^\s*Version:[ \t]*([^\r\n]*)\r?\n?/.exec(source);
@@ -31,8 +65,8 @@ function declarationSource(source: string) {
 }
 
 /** Render a description and extract its first paragraph for metadata. */
-export function renderWikiDescription(source: string): DeclarationDocumentation {
-  const env = {};
+export function renderWikiDescription(source: string, resolve?: ResolveSymbol): DeclarationDocumentation {
+  const env: WikiEnvironment = { resolve, links: new Set() };
   const declaration = declarationSource(source);
   return {
     ...renderDescription(markdown.parse(declaration.source, env), env),
@@ -40,18 +74,17 @@ export function renderWikiDescription(source: string): DeclarationDocumentation 
   };
 }
 
-function renderDescription(
-  tokens: ReturnType<typeof markdown.parse>,
-  env: object,
-): DeclarationDocumentation {
+function summaryOf(tokens: ReturnType<typeof markdown.parse>): string {
   let summaryText = "";
   for (let i = 0; i < tokens.length; i++) {
     if (tokens[i].type !== "paragraph_open" || tokens[i].level !== 0) continue;
     for (const token of tokens[i + 1]?.children ?? []) {
       switch (token.type) {
         case "text":
-        case "code_inline":
           summaryText += token.content;
+          break;
+        case "code_inline":
+          summaryText += (token.meta as SymbolLink | null)?.label ?? token.content;
           break;
         case "softbreak":
         case "hardbreak":
@@ -61,24 +94,35 @@ function renderDescription(
     }
     break;
   }
+  return summaryText.replace(/\s+/g, " ").trim();
+}
+
+function renderDescription(
+  tokens: ReturnType<typeof markdown.parse>,
+  env: WikiEnvironment,
+): DeclarationDocumentation {
   return {
-    html: sanitizeWikiHtml(markdown.renderer.render(tokens, markdown.options, env)),
-    summaryText: summaryText.replace(/\s+/g, " ").trim(),
+    html: sanitizeWikiHtml(markdown.renderer.render(tokens, markdown.options, env), env),
+    summaryText: summaryOf(tokens),
   };
 }
 
-function sanitizeWikiHtml(html: string): string {
+function sanitizeWikiHtml(html: string, env: WikiEnvironment): string {
   return sanitizeHtml(html, {
     allowedTags: [
       "p", "br", "hr", "h1", "h2", "h3", "h4", "h5", "h6", "strong", "em",
       "s", "del", "blockquote", "pre", "code", "ul", "ol", "li", "table",
       "thead", "tbody", "tr", "th", "td", "a", "span",
     ],
-    allowedAttributes: { a: ["href", "title", "rel"], ol: ["start"] },
+    allowedAttributes: { a: ["href", "title", "rel", "data-symbol-preview"], ol: ["start"] },
     allowedSchemes: ["http", "https"],
     allowProtocolRelative: false,
     transformTags: {
       a: (_tag, attrs) => {
+        // Only destinations emitted by the symbol renderer can be relative.
+        if (attrs["data-symbol-preview"] === "true" && env.links.has(attrs.href)) {
+          return { tagName: "a", attribs: { href: attrs.href, "data-symbol-preview": "true" } };
+        }
         if (!attrs.href || !allowedLink(attrs.href)) {
           return { tagName: "span", attribs: {} };
         }
@@ -105,12 +149,12 @@ interface ParsedMember {
 }
 
 /** Split declaration Markdown at top-level H2 headings, with optional method sections. */
-export function renderWikiDeclaration(source: string) {
-  const env = {};
+export function renderWikiDeclaration(source: string, resolve?: ResolveSymbol) {
+  const env: WikiEnvironment = { resolve, links: new Set() };
   const declaration = declarationSource(source);
   const tokens = markdown.parse(declaration.source, env);
   const render = (start: number, end: number) =>
-    sanitizeWikiHtml(markdown.renderer.render(tokens.slice(start, end), markdown.options, env));
+    sanitizeWikiHtml(markdown.renderer.render(tokens.slice(start, end), markdown.options, env), env);
 
   let description: DeclarationDocumentation = { html: "", summaryText: "" };
   const members: ParsedMember[] = [];
@@ -191,6 +235,7 @@ export function renderWikiDeclaration(source: string) {
     for (let i = start; i < descriptionEnd; i++) {
       if (tokens[i].type === "paragraph_open" && tokens[i].level === 0) {
         member.documentation.summary = render(i, i + 3);
+        member.documentation.summaryText = summaryOf(tokens.slice(i, i + 3));
         break;
       }
     }

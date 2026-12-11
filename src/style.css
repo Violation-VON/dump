@@ -26,3 +26,18 @@
   --color-straw-100: #fff1b8;
   --color-straw-900: #4a3f12;
 }
+
+.symbol-preview {
+  @apply fixed z-50 w-max overflow-auto rounded-md border border-steel-500 bg-white p-3 text-sm text-ink-700 shadow-lg dark:border-ink-500 dark:bg-ink-800 dark:text-steel-200;
+  max-width: min(32rem, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow-wrap: anywhere;
+}
+
+.symbol-preview[hidden] { display: none; }
+.symbol-preview-title { @apply mb-2 font-mono text-xs font-semibold text-steel-700 dark:text-steel-400; }
+.symbol-preview p { @apply mb-3 font-serif leading-relaxed; }
+.symbol-preview pre { @apply rounded-sm border border-steel-500 bg-steel-50 p-2 font-mono text-sm whitespace-pre-wrap dark:border-ink-500 dark:bg-ink-950; }
+.symbol-preview-type { @apply text-azure-700 dark:text-azure-300; }
+.symbol-preview-name { @apply font-semibold; }
+.symbol-preview-value { @apply text-emerald-700 dark:text-emerald-300; }
