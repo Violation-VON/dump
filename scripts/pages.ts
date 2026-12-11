@@ -7,6 +7,7 @@ import { changesPage } from "../src/render-changes.ts";
 import { esc, pkgUrl, typeUrl } from "../src/shared.ts";
 import { KINDS, type Members, type Meta } from "../src/types.ts";
 import { loadWikiDescriptions } from "./wiki-docs.ts";
+import { symbolPreviewAsset, type SymbolPreviews } from "../src/symbol-previews.ts";
 import { write as writeFile } from "./write.ts";
 
 const DATA = "src/data";
@@ -115,7 +116,18 @@ async function assetHash(text: string): Promise<string> {
 
 const write = (path: string, text: string) => writeFile(join(OUT, path), text);
 await write(historyUrl, historyJson);
-await write("assets/wiki-symbols.json", JSON.stringify(symbolPreviews));
+const previewShards = new Map<string, SymbolPreviews>();
+for (const [href, preview] of symbolPreviews) {
+  const asset = symbolPreviewAsset(href);
+  let shard = previewShards.get(asset);
+  if (!shard) {
+    shard = Object.create(null) as SymbolPreviews;
+    previewShards.set(asset, shard);
+  }
+  shard[href] = preview;
+}
+for (const [asset, shard] of previewShards) await write(asset, JSON.stringify(shard));
+previewShards.clear();
 
 function breadcrumbs(crumbs: Page["crumbs"]): string {
   if (!siteUrl || !crumbs.length) return "";

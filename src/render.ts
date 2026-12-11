@@ -378,7 +378,7 @@ export class Renderer {
                 return `<tr class="${ROW}"><td class="${TYPE_CELL}">${
                   this.tstr(p)
                 }</td>` +
-                `<td class="${CELL}${showDocs ? " w-px whitespace-nowrap" : ""}"><a class="${MEMBER_LINK}" href="${
+                `<td class="${CELL}${showDocs ? " w-px whitespace-nowrap" : ""}"><a data-symbol-preview class="${MEMBER_LINK}" href="${
                   esc(typeUrl(c.path, n))
                 }">${esc(n)}</a></td>${showDocs ? descriptionCell(memberDocs?.get(n)?.summary, this.memberStaleIcon(c.path, "field", n)) : ""}${showVersions ? this.memberVersionCell(c.path, "field", n) : ""}<td class="${DIM_CELL}">${
                   this.hex(o)
@@ -400,7 +400,7 @@ export class Renderer {
                 return `<tr class="${ROW}"><td class="${TYPE_CELL}">${
                   r ? this.tstr(r) : "void"
                 }</td>` +
-                `<td class="${CELL}"><a class="${MEMBER_LINK}" href="${
+                `<td class="${CELL}"><a data-symbol-preview class="${MEMBER_LINK}" href="${
                   esc(typeUrl(c.path, `${n}()`))
                 }">${esc(n)}</a>` +
                 `(${
@@ -421,7 +421,7 @@ export class Renderer {
               ([n, v]) =>
                 `<tr class="${ROW}"><td class="${TYPE_CELL}">${
                   esc(v)
-                }</td><td class="${CELL}${showDocs ? " w-px whitespace-nowrap" : ""}"><a class="${MEMBER_LINK}" href="${
+                }</td><td class="${CELL}${showDocs ? " w-px whitespace-nowrap" : ""}"><a data-symbol-preview class="${MEMBER_LINK}" href="${
                   esc(typeUrl(c.path, n))
                 }">${esc(n)}</a></td>${showDocs ? descriptionCell(memberDocs?.get(n)?.summary, this.memberStaleIcon(c.path, "value", n)) : ""}${showVersions ? this.memberVersionCell(c.path, "value", n) : ""}</tr>`,
             )
@@ -474,7 +474,7 @@ export class Renderer {
     docs: Map<string, MemberDocumentation> | undefined,
   ): string {
     const link = (name: string, id: string) =>
-      `<a class="${MEMBER} text-base" href="${esc(typeUrl(c.path, id))}">${esc(name)}</a>`;
+      `<a data-symbol-preview class="${MEMBER} text-base" href="${esc(typeUrl(c.path, id))}">${esc(name)}</a>`;
     const entry = (
       name: string,
       id: string,
@@ -607,7 +607,7 @@ export class Renderer {
   }
 
   private link(c: TypeEntry): string {
-    return `<a class="${LINK}" href="${esc(typeUrl(c.path))}">${
+    return `<a data-symbol-preview class="${LINK}" href="${esc(typeUrl(c.path))}">${
       esc(c.name)
     }</a>`;
   }
@@ -627,7 +627,7 @@ export class Renderer {
       const names = (list: { name: string }[], suffix: string) =>
         list
           .map((x) =>
-            `<a class="${LINK_DECORATION}" href="${esc(typeUrl(a.path, x.name + suffix))}">${esc(x.name)}</a>`
+            `<a data-symbol-preview class="${LINK_DECORATION}" href="${esc(typeUrl(a.path, x.name + suffix))}">${esc(x.name)}</a>`
           )
           .join(", ");
       h +=

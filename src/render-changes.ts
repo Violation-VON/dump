@@ -539,7 +539,7 @@ function typeDetail(entry: VisibleType, links: ReferenceLinks, offsets: boolean,
   const kind = whole ? esc(kindLabel(type.after ?? type.before) ?? "") : inlineDiff(kindLabel(type.before), kindLabel(type.after), links);
   const name = whole && !absent && packageStatus === "Modified" ? highlight(nameOf(type.path), status(type), links) : esc(nameOf(type.path));
   const doc = links.current.has(type.path)
-    ? `<a class="${LINK}" href="${esc(typeUrl(type.path))}">Current documentation</a>`
+    ? `<a data-symbol-preview class="${LINK}" href="${esc(typeUrl(type.path))}">Current documentation</a>`
     : `<span class="${MUTED}">Not present in the current dump</span>`;
   const sections = CATEGORIES.filter((category) => category !== "parent").map((category) => {
     const list = members.filter((member) => member.category === category);

@@ -2,7 +2,7 @@ import { KINDS, type JMapFunction, type JMapProperty, type Members, type Meta } 
 import { parameters, propertyType, returnProperty } from "../src/jmap.ts";
 import { typeUrl } from "../src/shared.ts";
 import type { DeclarationDocumentation, MemberDocumentation } from "../src/documentation.ts";
-import type { SymbolPreview, SymbolPreviews } from "../src/symbol-previews.ts";
+import type { SymbolPreview } from "../src/symbol-previews.ts";
 
 export interface SymbolLink {
   href: string;
@@ -74,7 +74,6 @@ export function createWikiSymbols(meta: Meta, members: Record<number, Members>) 
     if (matches) matches.push(index);
     else byPath.set(name, [index]);
   }
-  const used = new Map<string, SymbolTarget>();
 
   function signature(target: SymbolTarget): SymbolPreview["signature"] {
     switch (target.kind) {
@@ -157,22 +156,42 @@ export function createWikiSymbols(meta: Meta, members: Record<number, Members>) 
       const id = member === undefined ? undefined : member + (target.kind === "method" ? "()" : "");
       const href = typeUrl(targetPath, id);
       if (!safeHref(href)) return;
-      used.set(href, target);
       return { href, label: displayName(target, pkg, local) };
     };
   }
 
-  function previews(
+  function* previews(
     typeDocs: Map<string, DeclarationDocumentation>,
     memberDocs: Map<string, Map<string, MemberDocumentation>>,
-  ): SymbolPreviews {
-    return Object.fromEntries([...used].map(([href, target]) => {
-      const path = paths[target.index];
-      const name = memberName(target);
-      const summary = name === undefined ? typeDocs.get(path)?.summaryText
-        : memberDocs.get(path)?.get(name)?.summaryText;
-      return [href, { summary: summary ?? "", signature: signature(target) }];
-    }));
+  ): Generator<[string, SymbolPreview]> {
+    for (const [index, path] of paths.entries()) {
+      if (byPath.get(path)?.length !== 1 || !safeHref(typeUrl(path))) continue;
+      yield [typeUrl(path), {
+        summary: typeDocs.get(path)?.summaryText ?? "",
+        signature: signature({ index, kind: "type" }),
+      }];
+
+      const entry = members[index];
+      if (!entry) continue;
+      // Do not generate a preview for an ambiguous member anchor.
+      const targets = new Map<string, SymbolTarget | null>();
+      const add = (target: SymbolTarget) => {
+        const name = memberName(target);
+        if (!name) return;
+        const id = name + (target.kind === "method" ? "()" : "");
+        targets.set(id, targets.has(id) ? null : target);
+      };
+      for (const property of entry.properties) add({ index, kind: "field", property });
+      for (const method of entry.functions) add({ index, kind: "method", method });
+      for (const [name, value] of entry.names ?? []) add({ index, kind: "value", name, value });
+      for (const [id, target] of targets) {
+        if (!target) continue;
+        yield [typeUrl(path, id), {
+          summary: memberDocs.get(path)?.get(memberName(target)!)?.summaryText ?? "",
+          signature: signature(target),
+        }];
+      }
+    }
   }
 
   return { resolver, previews };

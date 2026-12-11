@@ -5,6 +5,15 @@ export interface SymbolPreview {
 
 export type SymbolPreviews = Record<string, SymbolPreview>;
 
+// Keep declarations and their members in the same shard. Only fetch the shard
+// required by a hovered link, rather than downloading the whole reflection index.
+export function symbolPreviewAsset(href: string): string {
+  const path = href.split("#", 1)[0];
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < path.length; i++) hash = Math.imul(hash ^ path.charCodeAt(i), 0x01000193);
+  return `assets/symbols/${(hash & 0xff).toString(16).padStart(2, "0")}.json`;
+}
+
 // Nightfall editor colours by Brandon Coetzee (MIT), with light-mode adaptations.
 // https://github.com/coeiico/jetbrains-nightfall-theme/blob/412e18f856f47c98cabc7dd9733486559ec26270/src/main/resources/nightfall.xml
 const SYNTAX = {
@@ -21,7 +30,7 @@ const SYNTAX = {
 const SHOW_DELAY = 450;
 const HIDE_DELAY = 180;
 
-export function initSymbolPreviews(main: HTMLElement): () => void {
+export function initSymbolPreviews(root: HTMLElement): () => void {
   const card = document.createElement("div");
   card.id = "symbol-preview";
   card.className =
@@ -32,17 +41,22 @@ export function initSymbolPreviews(main: HTMLElement): () => void {
   card.setAttribute("role", "tooltip");
   document.body.append(card);
 
-  let previews: Promise<SymbolPreviews> | undefined;
-  function load() {
-    previews ??= fetch(new URL("assets/wiki-symbols.json", document.baseURI), { cache: "no-cache" })
-      .then((response) => {
-        if (!response.ok) throw new Error(`Symbol previews: ${response.status}`);
-        return response.json() as Promise<SymbolPreviews>;
-      }).catch((error) => {
-        previews = undefined;
-        throw error;
-      });
-    return previews;
+  const previews = new Map<string, Promise<SymbolPreviews>>();
+  function load(href: string) {
+    const asset = symbolPreviewAsset(href);
+    let pending = previews.get(asset);
+    if (!pending) {
+      pending = fetch(new URL(asset, document.baseURI), { cache: "no-cache" })
+        .then((response) => {
+          if (!response.ok) throw new Error(`Symbol previews: ${response.status}`);
+          return response.json() as Promise<SymbolPreviews>;
+        }).catch((error) => {
+          previews.delete(asset);
+          throw error;
+        });
+      previews.set(asset, pending);
+    }
+    return pending;
   }
 
   let trigger: HTMLAnchorElement | undefined;
@@ -81,7 +95,7 @@ export function initSymbolPreviews(main: HTMLElement): () => void {
       try {
         const href = link.getAttribute("href");
         if (!href) return;
-        const data = await load();
+        const data = await load(href);
         if (current !== generation || trigger !== link || !link.isConnected || !link.matches(":hover, :focus")) return;
         if (!Object.hasOwn(data, href)) return;
         const preview = data[href];
@@ -116,7 +130,7 @@ export function initSymbolPreviews(main: HTMLElement): () => void {
     const link = event.target instanceof Element
       ? event.target.closest<HTMLAnchorElement>("a[data-symbol-preview]")
       : null;
-    return link && main.contains(link) ? link : undefined;
+    return link && root.contains(link) ? link : undefined;
   }
 
   function leave() {
@@ -126,25 +140,27 @@ export function initSymbolPreviews(main: HTMLElement): () => void {
     }, HIDE_DELAY);
   }
 
-  main.addEventListener("pointerover", (event) => {
+  root.addEventListener("pointerover", (event) => {
     if (event.pointerType === "touch") return;
     const link = find(event);
     if (link) schedule(link);
   });
-  main.addEventListener("focusin", (event) => {
+  root.addEventListener("focusin", (event) => {
     const link = find(event);
     if (link) schedule(link);
   });
-  main.addEventListener("pointerout", (event) => {
+  root.addEventListener("pointerout", (event) => {
     const link = find(event);
     if (link && link === trigger && !(event.relatedTarget instanceof Node && link.contains(event.relatedTarget))) leave();
   });
-  main.addEventListener("focusout", (event) => {
+  root.addEventListener("focusout", (event) => {
     if (find(event) === trigger) leave();
   });
   card.addEventListener("pointerenter", () => clearTimeout(hideTimer));
   card.addEventListener("pointerleave", leave);
-  main.addEventListener("scroll", close, { passive: true });
+  root.addEventListener("scroll", (event) => {
+    if (!(event.target instanceof Node) || !card.contains(event.target)) close();
+  }, { capture: true, passive: true });
   window.addEventListener("resize", close);
   document.addEventListener("click", close);
   document.addEventListener("keydown", (event) => {

@@ -28,7 +28,7 @@ const main = document.querySelector<HTMLElement>("main")!;
 const navigationProgress = document.querySelector<HTMLElement>(
   "#navigation-progress",
 )!;
-const closeSymbolPreview = initSymbolPreviews(main);
+const closeSymbolPreview = initSymbolPreviews(document.body);
 
 function staleTooltip(event: Event): HTMLElement | null {
   const trigger = event.target instanceof Element
@@ -112,7 +112,7 @@ function getSearch(): Promise<Search> {
 }
 
 function item(path: string, id: string, badge: string, label: string) {
-  return `<a class="${ITEM}" href="${esc(typeUrl(path) + id)}" title="${
+  return `<a data-symbol-preview class="${ITEM}" href="${esc(typeUrl(path) + id)}" title="${
     esc(path)
   }"><span class="${BADGE}">${badge}</span>${esc(label)}</a>`;
 }
@@ -182,6 +182,7 @@ async function renderList() {
       n > 200 ? "Members (first 200)" : "Members"
     }</h3>${mh || `<p class="${SIDEBAR_HEADING}">No matches</p>`}`;
   }
+  closeSymbolPreview();
   list.innerHTML = h;
   markCurrent();
 }
@@ -196,6 +197,7 @@ function syncQuery() {
 }
 
 function setMenu(open: boolean) {
+  closeSymbolPreview();
   const inside = side.contains(document.activeElement);
   menu.setAttribute("aria-expanded", String(open));
   menu.setAttribute("aria-label", open ? "Close search" : "Search");
