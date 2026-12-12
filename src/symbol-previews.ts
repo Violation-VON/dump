@@ -18,6 +18,7 @@ export type SymbolPreviews = Record<string, SymbolPreview>;
 type Details<T = SymbolPreview> = T extends SymbolPreview ? Omit<T, "kind" | "name"> : never;
 
 export interface SearchPreviewIndex extends SearchIndex {
+  wikiVersions: readonly string[];
   typePreviews: (Details | null)[];
   memberPreviews: (Details | null)[];
 }
@@ -119,6 +120,20 @@ function propertySignature(property: PreviewParameter, role: "field" | "paramete
     result.push(["["], [String(property.arrayDim), "value"], ["]"]);
   }
   return result;
+}
+
+// Use exactly the same colours and tokenisation for documentation editor labels
+// as for symbol previews. A string is a return type; a record is a parameter.
+export function documentationSignature(value: string | PreviewParameter): DocumentFragment {
+  const tokens = typeof value === "string" ? typeSignature(value) : propertySignature(value, "parameter");
+  const fragment = document.createDocumentFragment();
+  for (const [part, role] of tokens) {
+    const span = document.createElement("span");
+    if (role) span.className = SYNTAX[role];
+    span.textContent = part;
+    fragment.append(span);
+  }
+  return fragment;
 }
 
 // Highlighting tokens and layout are derived at display time, not shipped as data.
@@ -230,7 +245,7 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
         card.replaceChildren();
         if (preview.summary) {
           const summary = document.createElement("p");
-          summary.className = "font-sans leading-relaxed";
+          summary.className = "max-w-2xl font-sans leading-relaxed";
           summary.textContent = preview.summary;
           card.append(summary);
         }

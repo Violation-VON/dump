@@ -10,7 +10,7 @@ import { propertyType, parameters, returnProperty } from "./jmap.ts";
 import { type History, type MemberChange, requireCurrent } from "./changes.ts";
 import { LastChanges, lastChangeUrl, type Transition } from "./last-changed.ts";
 import { cardFrame } from "./social-card.ts";
-import { FOCUS, LINK_DECORATION, MEMBER, ROW } from "./reference-style.ts";
+import { DOCS_PROSE, FOCUS, LINK_DECORATION, MEMBER, ROW } from "./reference-style.ts";
 import type { DeclarationDocumentation, MemberDocumentation } from "./documentation.ts";
 
 const MEMBER_LINK = `font-bold ${FOCUS} ${LINK_DECORATION}`;
@@ -52,22 +52,12 @@ const TYPE_CELL = "w-px whitespace-nowrap px-2.5 py-1.25 text-right align-top";
 const CELL = "px-2.5 py-1.25 align-top";
 const DIM_CELL = `w-px whitespace-nowrap px-2.5 py-1.25 align-top ${MUTED}`;
 
-// Shared typography; spacing and size are set at each call site.
-const DOCS_PROSE =
-  "prose text-pretty font-serif dark:prose-invert wrap-anywhere " +
-  "prose-code:before:content-none prose-code:after:content-none " +
-  "prose-a:text-azure-700 dark:prose-a:text-azure-300 prose-a:underline " +
-  "prose-a:decoration-current/50 prose-a:decoration-dotted " +
-  "prose-a:hover:decoration-current prose-a:hover:decoration-solid " +
-  "prose-a:focus-visible:outline-2 prose-a:focus-visible:outline-offset-1 " +
-  "prose-a:focus-visible:outline-azure-700 dark:prose-a:focus-visible:outline-azure-300";
-
 function withStaleIcon(content: string, icon: string, compact = false): string {
   return icon ? `<div class="flex items-start gap-2 ${compact ? "leading-5" : "leading-7"}">${icon}<div class="min-w-0 [&>:first-child]:mt-0">${content}</div></div>` : content;
 }
 
 function descriptionCell(description: string | undefined, icon = ""): string {
-  return `<td class="${CELL} w-full">${
+  return `<td data-doc-summary class="${CELL} w-full">${
     description ? withStaleIcon(`<div class="${DOCS_PROSE} prose-sm leading-5 min-w-64">${description}</div>`, icon, true) : ""
   }</td>`;
 }
@@ -233,7 +223,7 @@ export class Renderer {
           ).join(""),
       ),
       main:
-        `<div class="max-w-prose text-pretty"><h1 class="mb-3.5 font-serif text-3xl font-bold">${
+        `<div class="max-w-2xl text-pretty"><h1 class="mb-3.5 font-serif text-3xl font-bold">${
           esc(this.name)
         }</h1>` +
         `<p class="my-4 font-serif">Reference for the Unreal Engine classes, structs, enums, fields, and methods exposed by The&nbsp;Isle:&nbsp;Evrima’s dedicated server, generated from a UE4SS object dump of version ${
@@ -280,7 +270,7 @@ export class Renderer {
       crumbs: [],
       card: null,
       main:
-        `<h1 class="mb-3.5 font-serif text-3xl font-bold">Page not found</h1><p class="my-4 font-serif">The requested page does not exist or may have been removed. <a class="${LINK}" href=".">Return to the overview</a> or search for a type or member.</p>`,
+        `<h1 class="mb-3.5 font-serif text-3xl font-bold">Page not found</h1><p class="my-4 max-w-2xl font-serif">The requested page does not exist or may have been removed. <a class="${LINK}" href=".">Return to the overview</a> or search for a type or member.</p>`,
     };
   }
 
@@ -308,7 +298,9 @@ export class Renderer {
         `<div class="wrap-anywhere font-mono text-sm ${MUTED}">Package</div><h1 class="mb-3.5 font-serif text-3xl font-bold">${
           esc(label(pkg))
         }</h1>` +
-        (description?.html ? `<div class="my-4">${withStaleIcon(`<div class="${DOCS_PROSE}">${description.html}</div>`, this.packageStaleIcon(pkg))}</div>` : "") +
+        `<div data-wiki-description data-wiki-last-change="${esc(this.lastChanges.packages.get(pkg)?.to ?? "")}">` +
+        (description?.html ? `<div data-wiki-description-content class="my-4">${withStaleIcon(`<div class="${DOCS_PROSE}">${description.html}</div>`, this.packageStaleIcon(pkg))}</div>` : "") +
+        "<!--wiki-edit--></div>" +
         `<h2 class="${HEADING}">Classes, structs and enums (${list.length.toLocaleString()})</h2><div class="${BOX}"><table class="w-full font-mono text-sm">` +
         list
           .map((c) => {
@@ -357,25 +349,27 @@ export class Renderer {
       this.typeHistory(c.path) +
       `<pre class="overflow-auto border border-steel-500 bg-steel-50 px-3.5 py-2.5 font-mono text-sm dark:border-ink-500 dark:bg-ink-900">${tree}</pre>`;
     if (kids.length) {
-      h += `<div class="my-2.5 font-serif text-sm"><b>${
+      h += `<div class="my-2.5 max-w-2xl font-serif text-sm"><b>${
         c.kind === Kind.Struct ? "Child structs" : "Direct subclasses"
       }:</b> ${kids.slice(0, 60).map((k) => this.link(k)).join(", ")}`;
       h += kids.length > 60 ? ` and ${kids.length - 60} more</div>` : "</div>";
     }
+    h += `<div data-wiki-description data-wiki-last-change="${esc(this.lastChanges.declarations.get(c.path)?.to ?? "")}" data-wiki-added="${esc(this.lastChanges.added.get(c.path)?.to ?? "")}">`;
     if (description?.html) {
-      h += `<div class="my-4">${withStaleIcon(`<div class="${DOCS_PROSE}">${description.html}</div>`, this.staleIcon(description, this.lastChanges.declarations.get(c.path), this.lastChanges.added.get(c.path)))}</div>`;
+      h += `<div data-wiki-description-content class="my-4">${withStaleIcon(`<div class="${DOCS_PROSE}">${description.html}</div>`, this.staleIcon(description, this.lastChanges.declarations.get(c.path), this.lastChanges.added.get(c.path)))}</div>`;
     }
+    h += "<!--wiki-edit--></div>";
     const memberDocs = this.memberDocs.get(c.path);
     if (mm.properties.length) {
       const showDocs = mm.properties.some(({ name }) => memberDocs?.get(name)?.summary);
       const showVersions = mm.properties.some(({ name }) => this.lastChanges.member(c.path, { category: "field", name }));
       h +=
-        `<h2 class="${HEADING}">Field summary</h2><div class="${BOX}"><table class="w-full font-mono text-sm">${
+        `<h2 class="${HEADING}">Field summary</h2><div class="${BOX}"><table data-wiki-summaries="field" class="w-full font-mono text-sm">${
           mm.properties
             .map(
               (p) => {
                 const { name: n, offset: o } = p;
-                return `<tr class="${ROW}"><td class="${TYPE_CELL}">${
+                return `<tr data-wiki-summary-member="${esc(n)}" class="${ROW}"><td class="${TYPE_CELL}">${
                   this.tstr(p)
                 }</td>` +
                 `<td class="${CELL}${showDocs ? " w-px whitespace-nowrap" : ""}"><a data-symbol-preview class="${MEMBER_LINK}" href="${
@@ -392,12 +386,12 @@ export class Renderer {
       const showDocs = mm.functions.some(({ name }) => memberDocs?.get(name)?.summary);
       const showVersions = mm.functions.some(({ name }) => this.lastChanges.member(c.path, { category: "method", name }));
       h +=
-        `<h2 class="${HEADING}">Method summary</h2><div class="${BOX}"><table class="w-full font-mono text-sm">${
+        `<h2 class="${HEADING}">Method summary</h2><div class="${BOX}"><table data-wiki-summaries="method" class="w-full font-mono text-sm">${
           mm.functions
             .map(
               (fn) => {
                 const n = fn.name, r = returnProperty(fn), ps = parameters(fn);
-                return `<tr class="${ROW}"><td class="${TYPE_CELL}">${
+                return `<tr data-wiki-summary-member="${esc(`${n}()`)}" class="${ROW}"><td class="${TYPE_CELL}">${
                   r ? this.tstr(r) : "void"
                 }</td>` +
                 `<td class="${CELL}"><a data-symbol-preview class="${MEMBER_LINK}" href="${
@@ -415,11 +409,11 @@ export class Renderer {
       const showDocs = mm.names.some(([name]) => memberDocs?.get(name)?.summary);
       const showVersions = mm.names.some(([name]) => this.lastChanges.member(c.path, { category: "value", name }));
       h +=
-        `<h2 class="${HEADING}">Values</h2><div class="${BOX}"><table class="w-full font-mono text-sm">${
+        `<h2 class="${HEADING}">Values</h2><div class="${BOX}"><table data-wiki-summaries="value" class="w-full font-mono text-sm">${
           mm.names
             .map(
               ([n, v]) =>
-                `<tr class="${ROW}"><td class="${TYPE_CELL}">${
+                `<tr data-wiki-summary-member="${esc(n)}" class="${ROW}"><td class="${TYPE_CELL}">${
                   esc(v)
                 }</td><td class="${CELL}${showDocs ? " w-px whitespace-nowrap" : ""}"><a data-symbol-preview class="${MEMBER_LINK}" href="${
                   esc(typeUrl(c.path, n))
@@ -430,7 +424,7 @@ export class Renderer {
     }
     if (!mm.properties.length && !mm.functions.length && !mm.names?.length) {
       h +=
-        `<p class="my-4 font-serif ${MUTED}">No members declared directly on this type.</p>`;
+        `<p class="my-4 max-w-2xl font-serif ${MUTED}">No members declared directly on this type.</p>`;
     }
     const parent = this.types[c.sup];
     const kind = KINDS[c.kind].name;
@@ -495,7 +489,7 @@ export class Renderer {
         metadata.push(`Last changed in ${this.changeLink(last, c.path, member)}`);
       }
       const body = (detail ? `<div class="${DOCS_PROSE}">${detail}</div>` : "") + sections;
-      return `<section id="${esc(id)}" class="group rounded-md border border-steel-500 dark:border-ink-500">` +
+      return `<section id="${esc(id)}" data-wiki-member="${category}" data-wiki-last-change="${esc(last?.to ?? "")}" data-wiki-added="${esc(added?.to ?? this.lastChanges.added.get(c.path)?.to ?? "")}" class="group rounded-md border border-steel-500 dark:border-ink-500">` +
         `<header class="${body ? "rounded-t-md border-b border-steel-500 dark:border-ink-500" : "rounded-md"} bg-steel-100 px-3 py-2.5 dark:bg-ink-800">` +
         `<div class="flex items-start gap-3"><h3 class="min-w-0 font-mono text-sm wrap-anywhere">${signature}</h3>` +
         (offset !== undefined
@@ -505,7 +499,7 @@ export class Renderer {
           ? `<p class="mt-1 font-mono text-sm ${MUTED}">${metadata.join(" · ")}</p>`
           : "") +
         "</header>" +
-        (body ? `<div class="px-3 py-3 [&>:first-child]:mt-0">${withStaleIcon(body, this.memberStaleIcon(c.path, category, name), !detail)}</div>` : "") +
+        (body ? `<div data-wiki-member-body class="px-3 py-3 [&>:first-child]:mt-0">${withStaleIcon(body, this.memberStaleIcon(c.path, category, name), !detail)}</div>` : "") +
         "</section>";
     };
     const group = (title: string, entries: string[]) =>

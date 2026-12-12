@@ -1,5 +1,6 @@
 import MarkdownIt from "markdown-it";
 import { esc } from "../src/shared.ts";
+import { markWikiSymbols } from "../src/wiki-symbol-links.ts";
 import type { ResolveSymbol, SymbolLink } from "./wiki-symbols.ts";
 import type { DeclarationDocumentation, MemberDocumentation } from "../src/documentation.ts";
 // @ts-types="npm:@types/sanitize-html@^2.16.2"
@@ -33,19 +34,7 @@ interface WikiEnvironment {
 // standalone code spans in prose can become links; explicit Markdown links win.
 markdown.core.ruler.after("inline", "wiki_symbols", (state) => {
   const env = state.env as WikiEnvironment;
-  if (!env.resolve) return;
-  for (const [i, token] of state.tokens.entries()) {
-    if (token.type !== "inline" || state.tokens[i - 1]?.type === "heading_open") continue;
-    let inLink = false;
-    for (const child of token.children ?? []) {
-      if (child.type === "link_open") inLink = true;
-      else if (child.type === "link_close") inLink = false;
-      else if (child.type === "code_inline" && !inLink) {
-        const link = env.resolve(child.content);
-        if (link) child.meta = link;
-      }
-    }
-  }
+  if (env.resolve) markWikiSymbols(state.tokens, env.resolve);
 });
 const renderCode = markdown.renderer.rules.code_inline!;
 markdown.renderer.rules.code_inline = (tokens, index, options, environment, renderer) => {

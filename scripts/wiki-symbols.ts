@@ -4,12 +4,8 @@ import { typeUrl } from "../src/shared.ts";
 import type { DeclarationDocumentation, MemberDocumentation } from "../src/documentation.ts";
 import type { SymbolPreview } from "../src/symbol-previews.ts";
 
-export interface SymbolLink {
-  href: string;
-  label: string;
-}
-
-export type ResolveSymbol = (symbol: string) => SymbolLink | undefined;
+import { createSymbolResolver, safeHref, type LinkMember } from "../src/wiki-symbol-links.ts";
+export type { ResolveSymbol, SymbolLink } from "../src/wiki-symbol-links.ts";
 
 type SymbolTarget = { index: number } & (
   | { kind: "type" }
@@ -24,19 +20,6 @@ function memberName(target: SymbolTarget): string | undefined {
     case "field": return target.property.name;
     case "method": return target.method.name;
     case "value": return target.name;
-  }
-}
-
-// The href is site-relative (the site supplies <base>). Never allow a reflected
-// name to turn a generated link into an external URL or escape that base path.
-function safeHref(href: string): boolean {
-  if (!href || href.startsWith("/") || href.includes("\\") || /^[a-z][a-z0-9+.-]*:/i.test(href)) return false;
-  const base = new URL("https://example.invalid/reference/");
-  try {
-    const url = new URL(href, base);
-    return url.origin === base.origin && url.pathname.startsWith(base.pathname);
-  } catch {
-    return false;
   }
 }
 
@@ -84,56 +67,13 @@ export function createWikiSymbols(meta: Meta, members: Record<number, Members>) 
     }
   }
 
-  // Display is derived solely from the resolved target and documentation context.
-  function displayName(target: SymbolTarget, pkg: string, local?: number): string {
-    const [name, typePkg] = meta.t[target.index];
-    const typeName = meta.pk[typePkg] === pkg ? name : paths[target.index];
-    const member = memberName(target);
-    if (member === undefined) return typeName;
-    const id = member + (target.kind === "method" ? "()" : "");
-    return target.index === local ? id : `${typeName}.${id}`;
-  }
-
-  function resolver(pkg: string, local?: number): ResolveSymbol {
-    const types = (name: string) => byPath.get(name.startsWith("/") ? name : path(pkg, name)) ?? [];
-    return (symbol) => {
-      const methodOnly = symbol.endsWith("()");
-      const name = methodOnly ? symbol.slice(0, -2) : symbol;
-      const candidates: SymbolTarget[] = [];
-      if (!methodOnly) {
-        for (const index of types(name)) candidates.push({ index, kind: "type" });
-      }
-      function findMembers(index: number, name: string) {
-        const entry = members[index];
-        if (!entry) return;
-        if (!methodOnly) {
-          for (const property of entry.properties) {
-            if (property.name === name) candidates.push({ index, kind: "field", property });
-          }
-          for (const [valueName, value] of entry.names ?? []) {
-            if (valueName === name) candidates.push({ index, kind: "value", name: valueName, value });
-          }
-        }
-        for (const method of entry.functions) {
-          if (method.name === name) candidates.push({ index, kind: "method", method });
-        }
-      }
-      const dot = name.lastIndexOf(".");
-      if (dot === -1) {
-        if (local !== undefined) findMembers(local, name);
-      } else {
-        for (const index of types(name.slice(0, dot))) findMembers(index, name.slice(dot + 1));
-      }
-      if (candidates.length !== 1) return;
-      const target = candidates[0];
-      const targetPath = paths[target.index];
-      const member = memberName(target);
-      const id = member === undefined ? undefined : member + (target.kind === "method" ? "()" : "");
-      const href = typeUrl(targetPath, id);
-      if (!safeHref(href)) return;
-      return { href, label: displayName(target, pkg, local) };
-    };
-  }
+  const resolver = createSymbolResolver(paths, function* (index): Generator<LinkMember> {
+    const entry = members[index];
+    if (!entry) return;
+    for (const property of entry.properties) yield { name: property.name, method: false };
+    for (const method of entry.functions) yield { name: method.name, method: true };
+    for (const [name] of entry.names ?? []) yield { name, method: false };
+  }, (index) => meta.pk[meta.t[index][1]], (index) => meta.t[index][0]);
 
   function* previews(
     typeDocs: Map<string, DeclarationDocumentation>,

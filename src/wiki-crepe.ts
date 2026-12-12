@@ -1,0 +1,28 @@
+import { Crepe } from "@milkdown/crepe";
+import "@milkdown/crepe/theme/common/style.css";
+import "@milkdown/crepe/theme/frame.css";
+
+export { editorViewCtx, editorViewOptionsCtx } from "@milkdown/kit/core";
+export { Plugin, TextSelection } from "@milkdown/kit/prose/state";
+export { $prose } from "@milkdown/kit/utils";
+
+export function createCrepe(root: HTMLElement, value: string, text: string) {
+  return new Crepe({
+    root,
+    defaultValue: value,
+    features: {
+      [Crepe.Feature.ImageBlock]: false,
+      [Crepe.Feature.Latex]: false,
+      [Crepe.Feature.CodeMirror]: false,
+    },
+    featureConfigs: {
+      [Crepe.Feature.Placeholder]: { mode: "doc", text },
+      [Crepe.Feature.BlockEdit]: {
+        textGroup: { h1: null, h2: null, h3: null, h4: null, h5: null, h6: null },
+        blockHandle: { getOffset: () => 2 },
+        advancedGroup: { image: null, math: null },
+        listGroup: { taskList: null },
+      },
+    },
+  });
+}
