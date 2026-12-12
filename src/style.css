@@ -26,3 +26,114 @@
   --color-straw-100: #fff1b8;
   --color-straw-900: #4a3f12;
 }
+
+/* Match DocSearch's supported theme variables to the reference palette.
+   The extra specificity keeps these overrides independent of CSS import order. */
+html:root[data-theme] {
+  --docsearch-font-family: var(--font-sans);
+  --docsearch-primary-color: var(--color-azure-700);
+  --docsearch-primary-dark-color: var(--color-azure-700);
+  --docsearch-soft-primary-color: color-mix(in srgb, var(--color-azure-700) 10%, transparent);
+  --docsearch-focus-color: var(--color-azure-700);
+  --docsearch-highlight-color: var(--color-azure-700);
+  --docsearch-logo-color: var(--color-azure-700);
+  --docsearch-text-color: var(--color-ink-700);
+  --docsearch-secondary-text-color: var(--color-steel-700);
+  --docsearch-muted-color: var(--color-steel-700);
+  --docsearch-icon-color: var(--color-steel-700);
+  --docsearch-subtle-color: var(--color-steel-500);
+  --docsearch-background-color: var(--color-steel-100);
+  --docsearch-container-background: rgb(19 23 30 / 60%);
+  --docsearch-modal-background: white;
+  --docsearch-modal-radius: var(--radius-xl);
+  --docsearch-border-radius: var(--radius-sm);
+  --docsearch-searchbox-background: var(--color-steel-100);
+  --docsearch-searchbox-focus-background: var(--color-steel-100);
+  --docsearch-hit-color: var(--color-ink-700);
+  --docsearch-hit-background: var(--docsearch-modal-background);
+  --docsearch-hit-focus-background: var(--color-steel-200);
+  --docsearch-hit-highlight-color: var(--docsearch-soft-primary-color);
+  --docsearch-key-background: var(--color-steel-200);
+  --docsearch-key-color: var(--color-steel-700);
+  --docsearch-footer-background: var(--color-steel-100);
+  --docsearch-popover-background: var(--docsearch-modal-background);
+  --docsearch-popover-arrow-color: var(--docsearch-subtle-color);
+  --docsearch-chip-background: var(--color-steel-200);
+  --docsearch-code-block-background: var(--color-steel-100);
+}
+
+html:root[data-theme="dark"] {
+  --docsearch-primary-color: var(--color-azure-300);
+  --docsearch-primary-dark-color: var(--color-azure-300);
+  --docsearch-soft-primary-color: color-mix(in srgb, var(--color-azure-300) 12%, transparent);
+  --docsearch-focus-color: var(--color-azure-300);
+  --docsearch-highlight-color: var(--color-azure-300);
+  --docsearch-logo-color: var(--color-steel-400);
+  --docsearch-text-color: var(--color-steel-400);
+  --docsearch-secondary-text-color: var(--color-steel-600);
+  --docsearch-muted-color: var(--color-steel-600);
+  --docsearch-icon-color: var(--color-steel-600);
+  --docsearch-subtle-color: var(--color-ink-500);
+  --docsearch-background-color: var(--color-ink-800);
+  --docsearch-container-background: rgb(19 23 30 / 80%);
+  --docsearch-modal-background: var(--color-ink-950);
+  --docsearch-modal-shadow: 0 0 0 1px var(--color-ink-500), 0 12px 28px rgb(0 0 0 / 40%);
+  --docsearch-searchbox-background: var(--color-ink-800);
+  --docsearch-searchbox-focus-background: var(--color-ink-800);
+  --docsearch-hit-color: var(--color-steel-400);
+  --docsearch-hit-focus-background: var(--color-ink-600);
+  --docsearch-key-background: var(--color-ink-500);
+  --docsearch-key-color: var(--color-steel-400);
+  --docsearch-footer-background: var(--color-ink-800);
+  --docsearch-chip-background: var(--color-ink-500);
+  --docsearch-code-block-background: var(--color-ink-800);
+}
+
+#docsearch .DocSearch-Button {
+  --docsearch-subtle-color: rgb(255 255 255 / 25%);
+  --docsearch-search-button-background: rgb(255 255 255 / 10%);
+  --docsearch-search-button-text-color: currentColor;
+  --docsearch-key-background: rgb(255 255 255 / 10%);
+  --docsearch-key-color: currentColor;
+  @apply rounded-lg text-white hover:bg-white/20 lg:box-border lg:w-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-azure-700 dark:text-steel-200 dark:focus-visible:outline-azure-300;
+}
+
+#docsearch .DocSearch-Button-Placeholder {
+  @apply text-sm;
+}
+
+
+/* Distinguish package groups from individual search results. */
+.DocSearch-Modal .DocSearch-Hit-source {
+  @apply text-xs text-azure-700 dark:text-azure-300;
+  overflow-wrap: anywhere;
+}
+
+/* Keep every result aligned with its package heading. */
+.DocSearch-Modal .DocSearch-Hits .DocSearch-Hits-padded {
+  padding-inline-start: 0;
+}
+
+.DocSearch-Modal .DocSearch-Hit-Tree {
+  display: none;
+}
+
+/* Use the same declaration badges as the sidebar, retaining DocSearch's
+   native hit content, keyboard navigation, and result actions. */
+
+.DocSearch-Hit a[data-reference-badge] .DocSearch-Hit-icon {
+  @apply flex shrink-0 items-center;
+}
+
+.DocSearch-Hit a[data-reference-badge] .DocSearch-Hit-icon > svg {
+  display: none;
+}
+
+.DocSearch-Hit a[data-reference-badge] .DocSearch-Hit-icon::before {
+  content: var(--reference-badge);
+  @apply inline-block w-4 rounded-xs bg-steel-300 text-center font-mono text-xs leading-4 text-steel-700 dark:bg-ink-600 dark:text-steel-600;
+}
+
+.DocSearch-Hit[aria-selected="true"] a[data-reference-badge] .DocSearch-Hit-icon::before {
+  @apply bg-white dark:bg-ink-950;
+}

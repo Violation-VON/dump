@@ -1,6 +1,8 @@
 {
   "version": "5",
   "specifiers": {
+    "npm:@docsearch/css@5": "5.2.0",
+    "npm:@docsearch/js@5": "5.2.0",
     "npm:@milkdown/crepe@7.17.1": "7.17.1",
     "npm:@milkdown/kit@7.17.1": "7.17.1_@codemirror+language@6.13.1_@codemirror+state@6.7.6_@codemirror+view@6.44.3",
     "npm:@tailwindcss/typography@~0.5.20": "0.5.20_tailwindcss@4.3.5",
@@ -357,6 +359,12 @@
         "style-mod",
         "w3c-keyname"
       ]
+    },
+    "@docsearch/css@5.2.0": {
+      "integrity": "sha512-KqJjLYMniiiKgZFdK+f7LTy3ZTL5r13buvxagNjDnYVGfa0NR+bb9BnjZq3FTl3VvsmkeW3aSr9AGIZsiQXY/A=="
+    },
+    "@docsearch/js@5.2.0": {
+      "integrity": "sha512-5gIXOpG72MIptdCL40xPRDElWKzIM/gZpCLXN115cOOCWFbUUv+AkXhPPVZv5uRuIqIXygrT2ZpUgSxsD2xifA=="
     },
     "@floating-ui/core@1.8.0": {
       "integrity": "sha512-0CIZ5itps/8x7BG8dEIhs53BvCUH2PCoogtakwRTut+Arm58sJooJ0AuZhLw2HJYIR5cMLNPBSS728sPho2khQ==",
@@ -2273,6 +2281,8 @@
   },
   "workspace": {
     "dependencies": [
+      "npm:@docsearch/css@5",
+      "npm:@docsearch/js@5",
       "npm:@milkdown/crepe@7.17.1",
       "npm:@milkdown/kit@7.17.1",
       "npm:@tailwindcss/typography@~0.5.20",
