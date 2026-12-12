@@ -1,6 +1,7 @@
 param([Parameter(Mandatory)][string]$OutputDirectory)
 
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/steam-build.ps1"
 $ProgressPreference = 'SilentlyContinue'
 $repo = Split-Path -Parent $PSScriptRoot
 $root = Join-Path $env:RUNNER_TEMP 'evrima'
@@ -59,18 +60,25 @@ function Invoke-SteamCmd([string]$Phase, [string[]]$Arguments, [int]$TimeoutSeco
     }
 }
 
+$force = $env:FORCE -eq 'true'
+$recordedBuild = if (Test-Path "$repo\STEAM_BUILD_ID" -PathType Leaf) {
+    ([string](Get-Content "$repo\STEAM_BUILD_ID" -Raw)).Trim()
+} else { '' }
+$hasDump = (Test-Path "$repo\UE4SS.jmap" -PathType Leaf) -and (Get-Item "$repo\UE4SS.jmap").Length -gt 0
+
 Write-Host 'Downloading SteamCMD'
 New-Item -ItemType Directory -Path $steam, $server | Out-Null
 Invoke-WebRequest 'https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip' -OutFile "$root\steamcmd.zip" -ConnectionTimeoutSeconds 30 -OperationTimeoutSeconds 120
 Expand-Archive "$root\steamcmd.zip" $steam
 Push-Location $steam
 try {
-    $query = Invoke-SteamCmd -Phase 'app-info' -Arguments @('+login', 'anonymous', '+app_info_update', '1', '+app_info_print', '412680', '+quit') -TimeoutSeconds 180 -Quiet
-    [string]$info = $query.Output
-    if ($query.ExitCode -eq 0 -and $env:FORCE -ne 'true' -and (Test-Path "$repo\STEAM_BUILD_ID") -and (Test-Path "$repo\UE4SS.jmap")) {
-        $branch = [regex]::Match($info, '(?ms)^\s*"evrima"\s*\{([^}]*)\}')
-        $remote = [regex]::Match($branch.Groups[1].Value, '"buildid"\s+"(\d+)"').Groups[1].Value
-        if ($remote -and $remote -eq (Get-Content "$repo\STEAM_BUILD_ID" -Raw).Trim()) {
+    if (!$force) {
+        $remote = Get-RemoteEvrimaBuildId -Query {
+            param($Attempt)
+            Invoke-SteamCmd -Phase "app-info-$Attempt" -Arguments @('+login', 'anonymous', '+app_info_update', '1', '+app_info_print', '412680', '+quit') -TimeoutSeconds 180 -Quiet
+        }
+        Write-Host "Remote Steam build $remote"
+        if (!(Test-DumpRequired $remote $recordedBuild $hasDump $force)) {
             Write-Host "Steam build $remote unchanged"
             return
         }
@@ -92,6 +100,10 @@ $buildId = [regex]::Match((Get-Content $manifest -Raw), '"buildid"\s+"(\d+)"').G
 if (!$buildId) { throw 'Steam build ID not found' }
 
 Write-Host "Installed Steam build $buildId"
+if (!(Test-DumpRequired $buildId $recordedBuild $hasDump $force)) {
+    Write-Host "Installed Steam build $buildId unchanged; skipping server launch"
+    return
+}
 Write-Host 'Resolving UE4SS release'
 $release = Invoke-RestMethod 'https://api.github.com/repos/UE4SS-RE/RE-UE4SS/releases/tags/experimental-latest' -ConnectionTimeoutSeconds 30 -OperationTimeoutSeconds 120
 $asset = $release.assets | Where-Object { $_.name -like 'UE4SS_*.zip' } | Select-Object -First 1

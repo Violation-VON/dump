@@ -19,7 +19,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 60
     outputs:
-      changed: ${{ steps.dump.outputs.changed }}
+      generated: ${{ steps.dump.outputs.generated }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,12 +28,12 @@ jobs:
         name: Generate reflection dump
         shell: pwsh
         env:
-          FORCE: ${{ inputs.force }}
+          FORCE: ${{ inputs.force == true }}
         run: |
           ./scripts/dump.ps1 -OutputDirectory "$env:RUNNER_TEMP\jmap-output"
-          $changed = (Test-Path "$env:RUNNER_TEMP\jmap-output\UE4SS.jmap").ToString().ToLowerInvariant()
-          "changed=$changed" >> $env:GITHUB_OUTPUT
-      - if: steps.dump.outputs.changed == 'true'
+          $generated = (Test-Path "$env:RUNNER_TEMP\jmap-output\UE4SS.jmap").ToString().ToLowerInvariant()
+          "generated=$generated" >> $env:GITHUB_OUTPUT
+      - if: steps.dump.outputs.generated == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: evrima-jmap
@@ -42,7 +42,7 @@ jobs:
           retention-days: 1
   publish:
     needs: dump
-    if: needs.dump.outputs.changed == 'true'
+    if: needs.dump.outputs.generated == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -64,6 +64,7 @@ jobs:
           EXPECTED_HEAD: ${{ github.sha }}
           GH_TOKEN: ${{ github.token }}
           TARGET_REF: ${{ github.ref }}
+          FORCE: ${{ inputs.force == true }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD" || { echo 'Branch moved during dumping; rerun the workflow.'; exit 1; }
@@ -71,7 +72,9 @@ jobs:
           build=$(tr -d '\r\n' < "$incoming/STEAM_BUILD_ID")
           version=$(tr -d '\r\n' < "$incoming/VERSION")
           previous=$(cat VERSION)
-          deno task update "$incoming/UE4SS.jmap" "$version" "$build"
+          args=()
+          if [[ "$FORCE" == true ]]; then args+=(--force); fi
+          deno task update "$incoming/UE4SS.jmap" "$version" "$build" "${args[@]}"
           git add -- UE4SS.jmap STEAM_BUILD_ID VERSION changes.json
           if git diff --cached --quiet; then exit 0; fi
           site_changed=true
