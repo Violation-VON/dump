@@ -1,3 +1,4 @@
+import { LINK_DECORATION } from "./reference-style.ts";
 import { KINDS, type SearchIndex } from "./types.ts";
 
 export interface PreviewParameter {
@@ -6,16 +7,20 @@ export interface PreviewParameter {
   arrayDim?: number;
 }
 
-export type SymbolPreview = { name: string; summary?: string } & (
-  | { kind: "class" | "struct" | "enum"; parent?: string }
-  | { kind: "field"; type: string; arrayDim?: number }
-  | { kind: "method"; returnType?: string; params?: PreviewParameter[] }
-  | { kind: "value"; value: string }
-);
+export type SymbolPreview =
+  & { name: string; summary?: string }
+  & (
+    | { kind: "class" | "struct" | "enum"; parent?: string }
+    | { kind: "field"; type: string; arrayDim?: number }
+    | { kind: "method"; returnType?: string; params?: PreviewParameter[] }
+    | { kind: "value"; value: string }
+  );
 
 export type SymbolPreviews = Record<string, SymbolPreview>;
 
-type Details<T = SymbolPreview> = T extends SymbolPreview ? Omit<T, "kind" | "name"> : never;
+type Details<T = SymbolPreview> = T extends SymbolPreview
+  ? Omit<T, "kind" | "name">
+  : never;
 
 export interface SearchPreviewIndex extends SearchIndex {
   wikiVersions: readonly string[];
@@ -24,18 +29,28 @@ export interface SearchPreviewIndex extends SearchIndex {
 }
 
 // Search already has names and declaration kinds; do not serialise them twice.
-export function previewDetails(preview: SymbolPreview | undefined): Details | null {
+export function previewDetails(
+  preview: SymbolPreview | undefined,
+): Details | null {
   if (!preview) return null;
   const { kind: _kind, name: _name, ...details } = preview;
   return details;
 }
 
-export function searchPreview(index: SearchPreviewIndex, i: number, member = false): SymbolPreview | null {
+export function searchPreview(
+  index: SearchPreviewIndex,
+  i: number,
+  member = false,
+): SymbolPreview | null {
   const details = (member ? index.memberPreviews : index.typePreviews)[i];
   if (!details) return null;
-  const name = member ? index.n[i] : index.t[i].slice(index.t[i].lastIndexOf(".") + 1);
+  const name = member
+    ? index.n[i]
+    : index.t[i].slice(index.t[i].lastIndexOf(".") + 1);
   const kind = member
-    ? ({ f: "field", m: "method", v: "value" } as const)[index.k[i] as "f" | "m" | "v"]
+    ? ({ f: "field", m: "method", v: "value" } as const)[
+      index.k[i] as "f" | "m" | "v"
+    ]
     : KINDS.find((kind) => kind.letter === index.s[i])?.name;
   // The parallel details array is generated from these same search entries.
   return kind ? { ...details, name, kind } as SymbolPreview : null;
@@ -61,7 +76,8 @@ export class SymbolPreviewTable {
     if (!this.previews.length) return html;
     // Escape the opening delimiter of any possible HTML script end tag.
     const json = JSON.stringify(this.previews).replaceAll("<", "\\u003c");
-    return html + `<script type="application/json" data-symbol-previews>${json}</script>`;
+    return html +
+      `<script type="application/json" data-symbol-previews>${json}</script>`;
   }
 }
 
@@ -72,17 +88,26 @@ export function embedSymbolPreviews(
   resolve: (href: string) => SymbolPreview | undefined,
 ): string {
   const table = new SymbolPreviewTable();
-  const anchors = html.replace(/<a(?=\s|>)(?:[^"'<>]|"[^"]*"|'[^']*')*>/g, (tag) => {
-    const attrs = [...tag.matchAll(/\s+([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)];
-    const marker = attrs.find((attr) => attr[1] === "data-symbol-preview");
-    if (!marker) return tag;
-    const hrefAttr = attrs.find((attr) => attr[1] === "href");
-    // typeUrl percent-encodes HTML delimiters; ampersands are HTML-escaped.
-    const href = (hrefAttr?.[2] ?? hrefAttr?.[3] ?? hrefAttr?.[4] ?? "")
-      .replace(/&(?:amp|apos|#39|#x27);/g, (entity) => entity === "&amp;" ? "&" : "'");
-    const attribute = table.attribute(href, resolve(href));
-    return tag.slice(0, marker.index) + attribute + tag.slice(marker.index + marker[0].length);
-  });
+  const anchors = html.replace(
+    /<a(?=\s|>)(?:[^"'<>]|"[^"]*"|'[^']*')*>/g,
+    (tag) => {
+      const attrs = [
+        ...tag.matchAll(
+          /\s+([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g,
+        ),
+      ];
+      const marker = attrs.find((attr) => attr[1] === "data-symbol-preview");
+      if (!marker) return tag;
+      const hrefAttr = attrs.find((attr) => attr[1] === "href");
+      // typeUrl percent-encodes HTML delimiters; ampersands are HTML-escaped.
+      const href = (hrefAttr?.[2] ?? hrefAttr?.[3] ?? hrefAttr?.[4] ?? "")
+        .replace(/&(?:amp|apos|#39|#x27);/g, (entity) =>
+          entity === "&amp;" ? "&" : "'");
+      const attribute = table.attribute(href, resolve(href));
+      return tag.slice(0, marker.index) + attribute +
+        tag.slice(marker.index + marker[0].length);
+    },
+  );
   return table.append(anchors);
 }
 
@@ -103,19 +128,52 @@ type Role = keyof typeof SYNTAX;
 type Signature = [text: string, role?: Role][];
 
 const primitives = new Set([
-  "void", "bool", "float", "double", "int8", "int16", "int32", "int64",
-  "uint8", "uint16", "uint32", "uint64", "enum", "struct",
+  "void",
+  "bool",
+  "float",
+  "double",
+  "int8",
+  "int16",
+  "int32",
+  "int64",
+  "uint8",
+  "uint16",
+  "uint32",
+  "uint64",
+  "enum",
+  "struct",
 ]);
-const containers = new Set(["TArray", "TSet", "TMap", "TOptional", "TSubclassOf"]);
+const containers = new Set([
+  "TArray",
+  "TSet",
+  "TMap",
+  "TOptional",
+  "TSubclassOf",
+]);
 
 function typeSignature(text: string): Signature {
   return (text.match(/[^<>,*\s]+|[<>,*]|\s+/g) ?? []).map((part) =>
-    /^[<>,*\s]+$/.test(part) ? [part] : [part, primitives.has(part) ? "keyword" : containers.has(part) ? "container" : "type"]
+    /^[<>,*\s]+$/.test(part)
+      ? [part]
+      : [
+        part,
+        primitives.has(part)
+          ? "keyword"
+          : containers.has(part)
+          ? "container"
+          : "type",
+      ]
   );
 }
 
-function propertySignature(property: PreviewParameter, role: "field" | "parameter"): Signature {
-  const result: Signature = [...typeSignature(property.type), [" "], [property.name, role]];
+function propertySignature(
+  property: PreviewParameter,
+  role: "field" | "parameter",
+): Signature {
+  const result: Signature = [...typeSignature(property.type), [" "], [
+    property.name,
+    role,
+  ]];
   if (property.arrayDim && property.arrayDim > 1) {
     result.push(["["], [String(property.arrayDim), "value"], ["]"]);
   }
@@ -124,8 +182,12 @@ function propertySignature(property: PreviewParameter, role: "field" | "paramete
 
 // Use exactly the same colours and tokenisation for documentation editor labels
 // as for symbol previews. A string is a return type; a record is a parameter.
-export function documentationSignature(value: string | PreviewParameter): DocumentFragment {
-  const tokens = typeof value === "string" ? typeSignature(value) : propertySignature(value, "parameter");
+export function documentationSignature(
+  value: string | PreviewParameter,
+): DocumentFragment {
+  const tokens = typeof value === "string"
+    ? typeSignature(value)
+    : propertySignature(value, "parameter");
   const fragment = document.createDocumentFragment();
   for (const [part, role] of tokens) {
     const span = document.createElement("span");
@@ -139,18 +201,33 @@ export function documentationSignature(value: string | PreviewParameter): Docume
 // Highlighting tokens and layout are derived at display time, not shipped as data.
 export function symbolSignature(preview: SymbolPreview): Signature {
   switch (preview.kind) {
-    case "class": case "struct": case "enum": {
-      const result: Signature = [[preview.kind, "keyword"], [" "], [preview.name, "type"]];
+    case "class":
+    case "struct":
+    case "enum": {
+      const result: Signature = [[preview.kind, "keyword"], [" "], [
+        preview.name,
+        "type",
+      ]];
       if (preview.parent) result.push([" : "], [preview.parent, "type"]);
       return result;
     }
-    case "field": return [...propertySignature(preview, "field"), [";"]];
+    case "field":
+      return [...propertySignature(preview, "field"), [";"]];
     case "method": {
-      const result: Signature = [...typeSignature(preview.returnType ?? "void"), [" "], [preview.name, "method"], ["("]];
-      const params = (preview.params ?? []).map((param) => propertySignature(param, "parameter"));
-      const length = (tokens: Signature) => tokens.reduce((sum, [text]) => sum + text.length, 0);
+      const result: Signature = [
+        ...typeSignature(preview.returnType ?? "void"),
+        [" "],
+        [preview.name, "method"],
+        ["("],
+      ];
+      const params = (preview.params ?? []).map((param) =>
+        propertySignature(param, "parameter")
+      );
+      const length = (tokens: Signature) =>
+        tokens.reduce((sum, [text]) => sum + text.length, 0);
       const multiline = params.length > 0 && length(result) +
-        params.reduce((sum, param) => sum + length(param), 0) + 2 * (params.length - 1) + 2 > 80;
+              params.reduce((sum, param) => sum + length(param), 0) +
+              2 * (params.length - 1) + 2 > 80;
       for (const [i, param] of params.entries()) {
         if (multiline) result.push(["\n  "]);
         else if (i) result.push([", "]);
@@ -160,7 +237,8 @@ export function symbolSignature(preview: SymbolPreview): Signature {
       result.push([multiline ? "\n);" : ");"]);
       return result;
     }
-    case "value": return [[preview.name, "constant"], [" = "], [preview.value, "value"]];
+    case "value":
+      return [[preview.name, "constant"], [" = "], [preview.value, "value"]];
   }
 }
 
@@ -184,7 +262,9 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
     const index = link.dataset.symbolPreview;
     if (index === undefined || !/^\d+$/.test(index)) return;
     const script = link.closest("[data-symbol-preview-scope]")
-      ?.querySelector<HTMLScriptElement>(":scope > script[data-symbol-previews]");
+      ?.querySelector<HTMLScriptElement>(
+        ":scope > script[data-symbol-previews]",
+      );
     if (!script) return;
     let previews = tables.get(script);
     if (!previews) {
@@ -201,7 +281,9 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
   function close() {
     clearTimeout(showTimer);
     clearTimeout(hideTimer);
-    if (trigger?.getAttribute("aria-describedby") === card.id) trigger.removeAttribute("aria-describedby");
+    if (trigger?.getAttribute("aria-describedby") === card.id) {
+      trigger.removeAttribute("aria-describedby");
+    }
     trigger = undefined;
     card.removeAttribute("data-open");
   }
@@ -219,17 +301,30 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
       // edge, where the ellipsis appears for a truncated search result.
       const contentRight = rect.left + link.clientLeft + link.clientWidth -
         parseFloat(getComputedStyle(link).paddingRight);
-      const right = Math.min(range.getBoundingClientRect().right, contentRight) + gap;
+      const right =
+        Math.min(range.getBoundingClientRect().right, contentRight) + gap;
       if (right + width <= innerWidth - margin) {
         card.style.left = `${right}px`;
-        card.style.top = `${Math.max(margin, Math.min(rect.top, innerHeight - height - margin))}px`;
+        card.style.top = `${
+          Math.max(margin, Math.min(rect.top, innerHeight - height - margin))
+        }px`;
         return;
       }
     }
     const below = rect.bottom + gap;
     const above = rect.top - gap - height;
-    card.style.left = `${Math.max(margin, Math.min(rect.left, innerWidth - width - margin))}px`;
-    card.style.top = `${Math.max(margin, Math.min(below + height <= innerHeight - margin ? below : above, innerHeight - height - margin))}px`;
+    card.style.left = `${
+      Math.max(margin, Math.min(rect.left, innerWidth - width - margin))
+    }px`;
+    card.style.top = `${
+      Math.max(
+        margin,
+        Math.min(
+          below + height <= innerHeight - margin ? below : above,
+          innerHeight - height - margin,
+        ),
+      )
+    }px`;
   }
 
   function schedule(link: HTMLAnchorElement) {
@@ -239,7 +334,10 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
     trigger = link;
     showTimer = setTimeout(() => {
       try {
-        if (trigger !== link || !link.isConnected || !link.matches(":hover, :focus")) return;
+        if (
+          trigger !== link || !link.isConnected ||
+          !link.matches(":hover, :focus")
+        ) return;
         const preview = previewOf(link);
         if (!preview) return;
         card.replaceChildren();
@@ -249,8 +347,39 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
           summary.textContent = preview.summary;
           card.append(summary);
         }
+        // Relationship filters index types, not individual members.
+        const href = link.getAttribute("href");
+        const path = href && /^\/?([^?#]+)\/([^/?#]+)$/.exec(href);
+        const type = path &&
+          `/${decodeURIComponent(path[1])}.${decodeURIComponent(path[2])}`;
+        if (
+          (preview.kind === "class" || preview.kind === "struct" ||
+            preview.kind === "enum") &&
+          type && /^[\w./-]+$/.test(type)
+        ) {
+          const action = document.createElement("button");
+          action.type = "button";
+          action.className =
+            `block cursor-pointer text-azure-700 dark:text-azure-300 ${LINK_DECORATION}`;
+          action.textContent = "Show references";
+          action.addEventListener("click", () => {
+            close();
+            document.dispatchEvent(
+              new CustomEvent("reference-search", {
+                detail: `references:${type}`,
+              }),
+            );
+          });
+          card.setAttribute("role", "dialog");
+          card.setAttribute("aria-label", `Preview of ${preview.name}`);
+          card.append(action);
+        } else {
+          card.setAttribute("role", "tooltip");
+          card.removeAttribute("aria-label");
+        }
         const pre = document.createElement("pre");
-        pre.className = "overflow-hidden font-mono text-sm leading-relaxed dark:text-[#b6c4f2]";
+        pre.className =
+          "overflow-hidden font-mono text-sm leading-relaxed dark:text-[#b6c4f2]";
         const code = document.createElement("code");
         const newLine = () => {
           const line = document.createElement("span");
@@ -273,7 +402,12 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
         card.append(pre);
         card.setAttribute("data-open", "");
         position(link);
-        if (!link.hasAttribute("aria-describedby")) link.setAttribute("aria-describedby", card.id);
+        if (
+          card.getAttribute("role") === "tooltip" &&
+          !link.hasAttribute("aria-describedby")
+        ) {
+          link.setAttribute("aria-describedby", card.id);
+        }
       } catch {
         // Preview failures must never interfere with ordinary navigation.
       }
@@ -290,7 +424,10 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
   function leave() {
     clearTimeout(hideTimer);
     hideTimer = setTimeout(() => {
-      if (!trigger?.matches(":hover, :focus") && !card.matches(":hover")) close();
+      if (
+        !trigger?.matches(":hover, :focus") &&
+        !card.matches(":hover, :focus-within")
+      ) close();
     }, HIDE_DELAY);
   }
 
@@ -305,20 +442,40 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
   });
   root.addEventListener("pointerout", (event) => {
     const link = find(event);
-    if (link && link === trigger && !(event.relatedTarget instanceof Node && link.contains(event.relatedTarget))) leave();
+    if (
+      link && link === trigger &&
+      !(event.relatedTarget instanceof Node &&
+        link.contains(event.relatedTarget))
+    ) leave();
   });
   root.addEventListener("focusout", (event) => {
     if (find(event) === trigger) leave();
   });
   card.addEventListener("pointerenter", () => clearTimeout(hideTimer));
   card.addEventListener("pointerleave", leave);
+  card.addEventListener("focusout", leave);
   root.addEventListener("scroll", (event) => {
-    if (!(event.target instanceof Node) || !card.contains(event.target)) close();
+    if (!(event.target instanceof Node) || !card.contains(event.target)) {
+      close();
+    }
   }, { capture: true, passive: true });
   window.addEventListener("resize", close);
   document.addEventListener("click", close);
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") close();
+    if (event.key === "Tab" && card.hasAttribute("data-open")) {
+      const action = card.querySelector("button");
+      if (!event.shiftKey && action && event.target === trigger) {
+        event.preventDefault();
+        action.focus();
+      } else if (action && event.target === action) {
+        trigger?.focus();
+        if (event.shiftKey) event.preventDefault();
+      }
+    }
+    if (event.key === "Escape") {
+      if (card.contains(document.activeElement)) trigger?.focus();
+      close();
+    }
   });
   return close;
 }
