@@ -118,11 +118,12 @@ html:root[data-theme="dark"] {
   display: none;
 }
 
-/* Use the same declaration badges as the sidebar, retaining DocSearch's
-   native hit content, keyboard navigation, and result actions. */
+/* Declaration badges in search results, retaining DocSearch's native hit
+   content, keyboard navigation, and result actions. */
 
 .DocSearch-Hit a[data-reference-badge] .DocSearch-Hit-icon {
-  @apply flex shrink-0 items-center;
+  @apply flex size-8 shrink-0 items-center justify-center self-center;
+  margin-block-start: 0;
 }
 
 .DocSearch-Hit a[data-reference-badge] .DocSearch-Hit-icon > svg {
@@ -131,9 +132,17 @@ html:root[data-theme="dark"] {
 
 .DocSearch-Hit a[data-reference-badge] .DocSearch-Hit-icon::before {
   content: var(--reference-badge);
-  @apply inline-block w-4 rounded-xs bg-steel-300 text-center font-mono text-xs leading-4 text-steel-700 dark:bg-ink-600 dark:text-steel-600;
+  @apply grid size-8 place-items-center rounded-lg bg-steel-200 font-sans text-base font-medium leading-none text-steel-700 dark:bg-black dark:text-[#c7c7c7];
 }
 
-.DocSearch-Hit[aria-selected="true"] a[data-reference-badge] .DocSearch-Hit-icon::before {
-  @apply bg-white dark:bg-ink-950;
+.DocSearch-Hit a[data-reference-badge="C"] .DocSearch-Hit-icon::before {
+  @apply text-[#245c9d] dark:text-[#87a5d5];
+}
+
+.DocSearch-Hit a[data-reference-badge="S"] .DocSearch-Hit-icon::before {
+  @apply text-[#27704c] dark:text-[#56ae98];
+}
+
+.DocSearch-Hit a[data-reference-badge="E"] .DocSearch-Hit-icon::before {
+  @apply text-[#86601c] dark:text-[#dbbe7f];
 }
