@@ -1,5 +1,6 @@
 import docsearch from "@docsearch/js/docsearch";
 import "@docsearch/css";
+import { installSearchCompletions } from "./search-completions.ts";
 import { packageLookup, relationshipQuery, typeLookup } from "./docsearch-query.ts";
 
 const theme = matchMedia("(prefers-color-scheme: dark)");
@@ -12,6 +13,7 @@ theme.addEventListener("change", syncTheme);
 // Reuse the generated type catalogue, without changing the sidebar search.
 // Fetch it lazily, only when a filter uses a short type or package name.
 let lookup: Promise<{
+  paths: readonly string[];
   type: ReturnType<typeof typeLookup>;
   package: ReturnType<typeof packageLookup>;
 }> | undefined;
@@ -22,7 +24,7 @@ function getLookup() {
     const response = await fetch(new URL(url, document.baseURI));
     if (!response.ok) throw new Error(`Type catalogue: ${response.status}`);
     const { t } = await response.json() as { t: string[] };
-    return { type: typeLookup(t), package: packageLookup(t) };
+    return { paths: t, type: typeLookup(t), package: packageLookup(t) };
   })().catch((error) => {
     lookup = undefined;
     throw error;
@@ -39,6 +41,8 @@ async function resolvePackage(name: string) {
 }
 
 const INDEX = "Evrima Object Reference";
+const APP_ID = "7GJCU37RF7";
+const API_KEY = "57ba35406c56e21bc6a1342f6f66d867";
 const DECLARATION_BADGES: Readonly<Record<string, string>> = {
   package: "P",
   class: "C",
@@ -101,8 +105,8 @@ document.addEventListener("reference-search", (event) => {
 
 docsearch({
   container: "#docsearch",
-  appId: "7GJCU37RF7",
-  apiKey: "57ba35406c56e21bc6a1342f6f66d867",
+  appId: APP_ID,
+  apiKey: API_KEY,
   indices: [INDEX],
   placeholder: "Search documentation",
   hitComponent({ hit, children }, { html }) {
@@ -123,6 +127,13 @@ docsearch({
     pendingQuery = undefined;
     requestAnimationFrame(() => {
       showRelationshipHints();
+      installSearchCompletions({
+        appId: APP_ID,
+        apiKey: API_KEY,
+        index: INDEX,
+        types: async () => (await getLookup()).paths,
+        parse: (query) => relationshipQuery(query, resolveType, resolvePackage),
+      });
       if (!query) return;
       const input = document.querySelector<HTMLInputElement>(
         ".DocSearch-Modal .DocSearch-Input",

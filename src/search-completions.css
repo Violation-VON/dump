@@ -1,0 +1,49 @@
+.ReferenceCompletions {
+  position: fixed;
+  inset: auto;
+  z-index: 1000;
+  margin: 0;
+  padding: 3px;
+  width: max-content;
+  min-width: 9rem;
+  max-width: min(30rem, calc(100vw - 16px));
+  max-height: 16rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  border: 1px solid var(--docsearch-subtle-color);
+  border-radius: var(--docsearch-border-radius);
+  background: var(--docsearch-popover-background);
+  color: var(--docsearch-text-color);
+  box-shadow: var(--docsearch-popover-shadow);
+  font: 0.875rem/1.5 var(--font-mono, monospace);
+  text-align: left;
+}
+
+.ReferenceCompletions[hidden] {
+  display: none;
+}
+
+.ReferenceCompletions button {
+  display: block;
+  width: 100%;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--docsearch-border-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.ReferenceCompletions button[aria-selected="true"],
+.ReferenceCompletions button:hover {
+  background: var(--docsearch-hit-focus-background);
+}
+
+.ReferenceCompletions-path {
+  color: var(--docsearch-secondary-text-color);
+}
