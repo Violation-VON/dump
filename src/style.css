@@ -146,3 +146,7 @@ html:root[data-theme="dark"] {
 .DocSearch-Hit a[data-reference-badge="E"] .DocSearch-Hit-icon::before {
   @apply text-[#86601c] dark:text-[#dbbe7f];
 }
+
+.DocSearch-Modal:has(.DocSearch-AskAi-Return) [data-relationship-hints] {
+  display: none;
+}

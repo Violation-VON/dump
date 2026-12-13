@@ -1,4 +1,4 @@
-import docsearch from "@docsearch/js/docsearch";
+import docsearch from "@docsearch/js";
 import "@docsearch/css";
 import { installSearchCompletions } from "./search-completions.ts";
 import { packageLookup, relationshipQuery, typeLookup } from "./docsearch-query.ts";
@@ -108,6 +108,9 @@ docsearch({
   appId: APP_ID,
   apiKey: API_KEY,
   indices: [INDEX],
+  askAi: {
+    agentId: "5cd661ef-eee2-494b-8073-84742ef2d312",
+  },
   placeholder: "Search documentation",
   hitComponent({ hit, children }, { html }) {
     const kind = (hit as { kind?: string }).kind;
