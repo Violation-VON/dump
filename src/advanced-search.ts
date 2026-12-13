@@ -144,9 +144,20 @@ docsearch({
               }
               : request;
             const parsed = await relationshipQuery(request.query, resolveType);
-            if (!parsed) return withKind;
+            const query = (parsed?.query ?? request.query).trim();
+            const withBoost = /^\w+$/.test(query)
+              ? {
+                ...withKind,
+                optionalFilters: [
+                  ...(request.optionalFilters ?? []),
+                  `name:${query}`,
+                ],
+              }
+              : withKind;
+
+            if (!parsed) return withBoost;
             return {
-              ...withKind,
+              ...withBoost,
               query: parsed.query,
               filters: request.filters
                 ? `${request.filters} AND ${parsed.filters}`
