@@ -1,6 +1,6 @@
 import docsearch from "@docsearch/js/docsearch";
 import "@docsearch/css";
-import { relationshipQuery, typeLookup } from "./docsearch-query.ts";
+import { packageLookup, relationshipQuery, typeLookup } from "./docsearch-query.ts";
 
 const theme = matchMedia("(prefers-color-scheme: dark)");
 function syncTheme() {
@@ -10,21 +10,32 @@ syncTheme();
 theme.addEventListener("change", syncTheme);
 
 // Reuse the generated type catalogue, without changing the sidebar search.
-// Fetch it lazily, only when a relationship query uses a short type name.
-let lookup: Promise<ReturnType<typeof typeLookup>> | undefined;
-async function resolveType(name: string) {
+// Fetch it lazily, only when a filter uses a short type or package name.
+let lookup: Promise<{
+  type: ReturnType<typeof typeLookup>;
+  package: ReturnType<typeof packageLookup>;
+}> | undefined;
+function getLookup() {
   lookup ??= (async () => {
     const url = document.querySelector<HTMLElement>("#list")?.dataset.searchUrl;
     if (!url) throw new Error("Missing type catalogue URL");
     const response = await fetch(new URL(url, document.baseURI));
     if (!response.ok) throw new Error(`Type catalogue: ${response.status}`);
     const { t } = await response.json() as { t: string[] };
-    return typeLookup(t);
+    return { type: typeLookup(t), package: packageLookup(t) };
   })().catch((error) => {
     lookup = undefined;
     throw error;
   });
-  return (await lookup)(name);
+  return lookup;
+}
+
+async function resolveType(name: string) {
+  return (await getLookup()).type(name);
+}
+
+async function resolvePackage(name: string) {
+  return (await getLookup()).package(name);
 }
 
 const INDEX = "Evrima Object Reference";
@@ -54,11 +65,15 @@ function showRelationshipHints() {
 
   for (
     const [operator, description] of [
+      ["is", "Declaration kind (class, struct, enum, method, field, value, package)"],
+      ["name", "Exact declaration name"],
+      ["pkg", "Declarations in a package"],
+      ["in", "Direct members of a type or declarations in a package"],
       ["returns", "Methods returning a given type"],
       ["accepts", "Methods accepting a given type"],
       ["field", "Fields containing a given type"],
       ["extends", "Types inheriting from a given type"],
-      ["references", "Declarations referencing a given type"],
+      ["ref", "Declarations referencing a given type"],
     ]
   ) {
     const code = document.createElement("code");
@@ -143,7 +158,11 @@ docsearch({
                 ],
               }
               : request;
-            const parsed = await relationshipQuery(request.query, resolveType);
+            const parsed = await relationshipQuery(
+              request.query,
+              resolveType,
+              resolvePackage,
+            );
             const query = (parsed?.query ?? request.query).trim();
             const withBoost = /^\w+$/.test(query)
               ? {
