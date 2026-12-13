@@ -90,6 +90,20 @@ function showRelationshipHints() {
   header.append(hints);
 }
 
+document.addEventListener("click", (event) => {
+  const action = event.target instanceof Element
+    ? event.target.closest<HTMLButtonElement>("button[data-reference-search]")
+    : null;
+  const type = action?.dataset.referenceSearch;
+  if (!type) return;
+
+  document.dispatchEvent(
+    new CustomEvent("reference-search", {
+      detail: `ref:${type}`,
+    }),
+  );
+});
+
 let pendingQuery: string | undefined;
 document.addEventListener("reference-search", (event) => {
   const button = document.querySelector<HTMLButtonElement>(
@@ -139,7 +153,8 @@ docsearch({
         ".DocSearch-Modal .DocSearch-Input",
       );
       if (!input) return;
-      input.value = query;
+      input.value = `${query.trimEnd()} `;
+      input.setSelectionRange(input.value.length, input.value.length);
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
   },

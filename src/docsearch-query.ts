@@ -4,12 +4,10 @@ const relationships = {
   field: "fieldTypes",
   extends: "ancestors",
   ref: "referencedTypes",
-  references: "referencedTypes",
   returntypes: "returnTypes",
   parametertypes: "parameterTypes",
   fieldtypes: "fieldTypes",
   ancestors: "ancestors",
-  referencedtypes: "referencedTypes",
 } as const;
 
 type Relation = typeof relationships[keyof typeof relationships];

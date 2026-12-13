@@ -4,8 +4,6 @@ import { documentationSignature } from "./symbol-previews.ts";
 const kinds = ["class", "struct", "enum", "method", "field", "value", "package", "property", "function"];
 const facets: Readonly<Record<string, string>> = {
   ref: "referencedTypes",
-  references: "referencedTypes",
-  referencedtypes: "referencedTypes",
   returns: "returnTypes",
   returntypes: "returnTypes",
   accepts: "parameterTypes",

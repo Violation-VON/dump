@@ -359,6 +359,7 @@ export class Renderer {
       h += `<div data-wiki-description-content class="my-4">${withStaleIcon(`<div class="${DOCS_PROSE}">${description.html}</div>`, this.staleIcon(description, this.lastChanges.declarations.get(c.path), this.lastChanges.added.get(c.path)))}</div>`;
     }
     h += "<!--wiki-edit--></div>";
+    h += `<button type="button" data-reference-search="${esc(c.path)}" class="my-2.5 block cursor-pointer text-sm ${LINK}">Show references</button>`;
     const memberDocs = this.memberDocs.get(c.path);
     if (mm.properties.length) {
       const showDocs = mm.properties.some(({ name }) => memberDocs?.get(name)?.summary);

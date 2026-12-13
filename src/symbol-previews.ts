@@ -366,7 +366,7 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
             close();
             document.dispatchEvent(
               new CustomEvent("reference-search", {
-                detail: `references:${type}`,
+                detail: `ref:${type}`,
               }),
             );
           });
