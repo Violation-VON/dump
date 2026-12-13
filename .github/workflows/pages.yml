@@ -25,7 +25,6 @@ jobs:
       previous_wiki: ${{ steps.wiki.outputs.previous_wiki }}
     steps:
       - uses: actions/cache/restore@v6
-        if: github.event_name != 'push'
         with:
           path: .deploy-revision
           key: deploy-revision-${{ github.run_id }}-${{ github.run_attempt }}
@@ -94,7 +93,6 @@ jobs:
       - id: indexnow
         name: Collect changed wiki URLs
         if: >-
-          github.event_name != 'push' &&
           needs.check.outputs.previous_wiki != '' &&
           needs.check.outputs.previous_wiki != steps.revisions.outputs.wiki
         env:
