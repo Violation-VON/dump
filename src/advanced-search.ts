@@ -10,7 +10,7 @@ function syncTheme() {
 syncTheme();
 theme.addEventListener("change", syncTheme);
 
-// Reuse the generated type catalogue, without changing the sidebar search.
+// Reuse the generated type catalogue.
 // Fetch it lazily, only when a filter uses a short type or package name.
 let lookup: Promise<{
   paths: readonly string[];
@@ -19,7 +19,7 @@ let lookup: Promise<{
 }> | undefined;
 function getLookup() {
   lookup ??= (async () => {
-    const url = document.querySelector<HTMLElement>("#list")?.dataset.searchUrl;
+    const url = document.body.dataset.searchUrl;
     if (!url) throw new Error("Missing type catalogue URL");
     const response = await fetch(new URL(url, document.baseURI));
     if (!response.ok) throw new Error(`Type catalogue: ${response.status}`);
@@ -89,20 +89,6 @@ function showRelationshipHints() {
   header.classList.add("flex-col");
   header.append(hints);
 }
-
-document.addEventListener("click", (event) => {
-  const action = event.target instanceof Element
-    ? event.target.closest<HTMLButtonElement>("button[data-reference-search]")
-    : null;
-  const type = action?.dataset.referenceSearch;
-  if (!type) return;
-
-  document.dispatchEvent(
-    new CustomEvent("reference-search", {
-      detail: `ref:${type}`,
-    }),
-  );
-});
 
 let pendingQuery: string | undefined;
 document.addEventListener("reference-search", (event) => {
@@ -216,11 +202,10 @@ docsearch({
       },
     };
   },
-  keyboardShortcuts: { "/": false },
   translations: {
     button: {
-      buttonText: "Advanced search",
-      buttonAriaLabel: "Advanced search",
+      buttonText: "Search",
+      buttonAriaLabel: "Search",
     },
   },
 });

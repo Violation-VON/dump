@@ -245,6 +245,22 @@ export function symbolSignature(preview: SymbolPreview): Signature {
 const SHOW_DELAY = 450;
 const HIDE_DELAY = 180;
 
+// A replaced region has a new script node; old tables can be collected.
+const tables = new WeakMap<HTMLScriptElement, SymbolPreview[]>();
+export function symbolPreviewOf(link: HTMLAnchorElement): SymbolPreview | undefined {
+  const index = link.dataset.symbolPreview;
+  if (index === undefined || !/^\d+$/.test(index)) return;
+  const script = link.closest("[data-symbol-preview-scope]")
+    ?.querySelector<HTMLScriptElement>(":scope > script[data-symbol-previews]");
+  if (!script) return;
+  let previews = tables.get(script);
+  if (!previews) {
+    previews = JSON.parse(script.textContent ?? "[]") as SymbolPreview[];
+    tables.set(script, previews);
+  }
+  return previews[Number(index)];
+}
+
 export function initSymbolPreviews(root: HTMLElement): () => void {
   const card = document.createElement("div");
   card.id = "symbol-preview";
@@ -255,24 +271,6 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
     "starting:opacity-0 starting:translate-y-1 not-data-open:hidden not-data-open:opacity-0 not-data-open:translate-y-1 not-data-open:pointer-events-none";
   card.setAttribute("role", "tooltip");
   document.body.append(card);
-
-  // A replaced region has a new script node; old tables can be collected.
-  const tables = new WeakMap<HTMLScriptElement, SymbolPreview[]>();
-  function previewOf(link: HTMLAnchorElement): SymbolPreview | undefined {
-    const index = link.dataset.symbolPreview;
-    if (index === undefined || !/^\d+$/.test(index)) return;
-    const script = link.closest("[data-symbol-preview-scope]")
-      ?.querySelector<HTMLScriptElement>(
-        ":scope > script[data-symbol-previews]",
-      );
-    if (!script) return;
-    let previews = tables.get(script);
-    if (!previews) {
-      previews = JSON.parse(script.textContent ?? "[]") as SymbolPreview[];
-      tables.set(script, previews);
-    }
-    return previews[Number(index)];
-  }
 
   let trigger: HTMLAnchorElement | undefined;
   let showTimer: ReturnType<typeof setTimeout> | undefined;
@@ -286,6 +284,7 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
     }
     trigger = undefined;
     card.removeAttribute("data-open");
+    if (card.parentElement !== document.body) document.body.append(card);
   }
 
   function position(link: HTMLAnchorElement) {
@@ -294,15 +293,11 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
     const gap = 6;
     const width = card.offsetWidth;
     const height = card.offsetHeight;
-    if (link.closest("#list")) {
+    if (link.closest("#sidebar-pins")) {
       const range = document.createRange();
       range.selectNodeContents(link);
-      // Range geometry includes clipped text. Cap it at the visible content
-      // edge, where the ellipsis appears for a truncated search result.
-      const contentRight = rect.left + link.clientLeft + link.clientWidth -
-        parseFloat(getComputedStyle(link).paddingRight);
-      const right =
-        Math.min(range.getBoundingClientRect().right, contentRight) + gap;
+      // Anchor to the end of the visible text, not the sidebar or row.
+      const right = Math.min(range.getBoundingClientRect().right, rect.right) + gap;
       if (right + width <= innerWidth - margin) {
         card.style.left = `${right}px`;
         card.style.top = `${
@@ -336,10 +331,13 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
       try {
         if (
           trigger !== link || !link.isConnected ||
-          !link.matches(":hover, :focus")
+          !link.matches(":hover, :focus") ||
+          root.querySelector("[data-pin-dragging]")
         ) return;
-        const preview = previewOf(link);
+        const preview = symbolPreviewOf(link);
         if (!preview) return;
+        const drawer = link.closest<HTMLElement>("#side:popover-open");
+        (drawer ?? document.body).append(card);
         card.replaceChildren();
         if (preview.summary) {
           const summary = document.createElement("p");
@@ -418,7 +416,7 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
     const link = event.target instanceof Element
       ? event.target.closest<HTMLAnchorElement>("a[data-symbol-preview]")
       : null;
-    return link && root.contains(link) ? link : undefined;
+    return link && root.contains(link) && !root.querySelector("[data-pin-dragging]") ? link : undefined;
   }
 
   function leave() {

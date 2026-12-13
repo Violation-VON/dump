@@ -295,7 +295,7 @@ export class Renderer {
         [enums, "enums"],
       ]),
       main:
-        `<div class="wrap-anywhere font-mono text-sm ${MUTED}">Package</div><h1 class="mb-3.5 font-serif text-3xl font-bold">${
+        `<div class="wrap-anywhere font-mono text-sm ${MUTED}">Package</div><h1 data-declaration-path="${esc(pkg)}" data-declaration-kind="P" class="mb-3.5 font-serif text-3xl font-bold">${
           esc(label(pkg))
         }</h1>` +
         `<div data-wiki-description data-wiki-last-change="${esc(this.lastChanges.packages.get(pkg)?.to ?? "")}">` +
@@ -342,8 +342,9 @@ export class Renderer {
         esc(pkgUrl(pkg))
       }">${esc(label(pkg))}</a></div>`;
     const description = this.typeDocs.get(c.path);
+    const preview = { kind: KINDS[c.kind].name, name: c.name, parent: this.types[c.sup]?.name, summary: description?.summaryText };
     h +=
-      `<h1 class="mb-3.5 font-serif text-3xl font-bold">${
+      `<h1 data-declaration-path="${esc(c.path)}" data-declaration-kind="${KINDS[c.kind].letter}" data-declaration-preview="${esc(JSON.stringify(preview))}" class="mb-3.5 font-serif text-3xl font-bold">${
         cap(KINDS[c.kind].name)
       } ${esc(c.name)}</h1>` +
       this.typeHistory(c.path) +
@@ -359,7 +360,6 @@ export class Renderer {
       h += `<div data-wiki-description-content class="my-4">${withStaleIcon(`<div class="${DOCS_PROSE}">${description.html}</div>`, this.staleIcon(description, this.lastChanges.declarations.get(c.path), this.lastChanges.added.get(c.path)))}</div>`;
     }
     h += "<!--wiki-edit--></div>";
-    h += `<button type="button" data-reference-search="${esc(c.path)}" class="my-2.5 block cursor-pointer text-sm ${LINK}">Show references</button>`;
     const memberDocs = this.memberDocs.get(c.path);
     if (mm.properties.length) {
       const showDocs = mm.properties.some(({ name }) => memberDocs?.get(name)?.summary);

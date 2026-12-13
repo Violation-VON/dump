@@ -1,31 +1,19 @@
-import { collator, esc, isNative, typeUrl } from "./shared.ts";
 import { initChangelog } from "./changelog.ts";
-import { ICON_GHOST_BUTTON, LINK_DECORATION } from "./reference-style.ts";
+import { ICON_GHOST_BUTTON } from "./reference-style.ts";
 import type { WikiEditorController } from "./wiki-editor.ts";
 import type { WikiEditData } from "./wiki-edit-source.ts";
 import { fetchWikiPage, wikiSpinner } from "./wiki-live.ts";
-import { initSymbolPreviews, type SearchPreviewIndex, type SymbolPreview, searchPreview, SymbolPreviewTable } from "./symbol-previews.ts";
-
-interface Search {
-  idx: SearchPreviewIndex;
-  names: string[];
-  lower: string[];
-  memberLower: string[];
-  order: number[];
-}
+import { initSymbolPreviews, type SearchPreviewIndex } from "./symbol-previews.ts";
+import { initSidebar } from "./sidebar.ts";
 
 const base = import.meta.env.BASE_URL;
 
-const input = document.querySelector<HTMLInputElement>("#q")!;
-const nativeOnly = document.querySelector<HTMLInputElement>("#nat")!;
-const list = document.querySelector<HTMLElement>("#list")!;
-const side = document.querySelector<HTMLElement>("#side")!;
-const menu = document.querySelector<HTMLButtonElement>("#menu")!;
 const main = document.querySelector<HTMLElement>("main")!;
 const navigationProgress = document.querySelector<HTMLElement>(
   "#navigation-progress",
 )!;
 const closeSymbolPreview = initSymbolPreviews(document.body);
+const sidebar = initSidebar(main, closeSymbolPreview, async () => (await getSearch()).idx);
 
 function staleTooltip(event: Event): HTMLElement | null {
   const trigger = event.target instanceof Element
@@ -56,193 +44,20 @@ main.addEventListener("focusin", showStaleTooltip);
 main.addEventListener("pointerout", hideStaleTooltip);
 main.addEventListener("focusout", hideStaleTooltip);
 
-const ITEM =
-  `group block truncate ${LINK_DECORATION} focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-azure-700 dark:focus-visible:outline-azure-300 px-3 py-px max-md:py-1.5 max-md:text-base hover:bg-steel-300 aria-[current]:bg-steel-300 aria-[current]:font-bold dark:hover:bg-ink-600 dark:aria-[current]:bg-ink-600`;
-const BADGE =
-  "mr-1.5 inline-block w-4 rounded-xs bg-steel-300 text-center text-xs max-md:w-5 max-md:text-sm group-aria-[current]:bg-white dark:bg-ink-600 dark:group-aria-[current]:bg-ink-950 text-steel-700 dark:text-steel-600";
-const SIDEBAR_HEADING =
-  "mx-3 mt-2.5 mb-1 text-xs font-bold text-steel-700 dark:text-steel-600";
+let searchIndex: Promise<{ idx: SearchPreviewIndex }> | null = null;
 
-let listToken = 0;
-let searchIndex: Promise<Search> | null = null;
-let timer: ReturnType<typeof setTimeout> | undefined;
-
-function readPref(area: () => Storage, key: string): string | null {
-  try {
-    return area().getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function writePref(area: () => Storage, key: string, value: string) {
-  try {
-    area().setItem(key, value);
-  } catch {
-    return;
-  }
-}
-
-async function fetchJson<T>(url: string): Promise<T> {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`${url}: ${r.status}`);
-  return r.json();
-}
-
-function getSearch(): Promise<Search> {
-  searchIndex ??= fetchJson<SearchPreviewIndex>(new URL(list.dataset.searchUrl!, document.baseURI).href)
-    .then((idx) => {
-      const names = idx.t.map((p) => p.slice(p.lastIndexOf(".") + 1));
-      const lower = names.map((n) => n.toLowerCase());
-      const order = names
-        .map((_, i) => i)
-        .sort((a, b) => collator.compare(names[a], names[b]));
-      const memberLower = idx.n.map((n) => n.toLowerCase());
-      return { idx, names, lower, memberLower, order };
+function getSearch(): Promise<{ idx: SearchPreviewIndex }> {
+  searchIndex ??= fetch(new URL(document.body.dataset.searchUrl!, document.baseURI))
+    .then(async (response) => {
+      if (!response.ok) throw new Error(`Type catalogue: ${response.status}`);
+      return { idx: await response.json() as SearchPreviewIndex };
     })
-    .catch((e) => {
+    .catch((error) => {
       searchIndex = null;
-      throw e;
+      throw error;
     });
   return searchIndex;
 }
-
-function item(table: SymbolPreviewTable, preview: SymbolPreview | null, path: string, id: string, badge: string, label: string) {
-  const href = typeUrl(path) + id;
-  return `<a${table.attribute(href, preview)} class="${ITEM}" href="${esc(href)}"><span class="${BADGE}">${badge}</span>${esc(label)}</a>`;
-}
-
-function markCurrent() {
-  for (const a of list.querySelectorAll("a")) {
-    if (!a.hash && a.pathname === location.pathname) {
-      a.setAttribute("aria-current", "page");
-    } else {
-      a.removeAttribute("aria-current");
-    }
-  }
-}
-
-async function renderList() {
-  const token = ++listToken;
-  const q = input.value.trim().toLowerCase();
-  const nat = nativeOnly.checked;
-  if (!searchIndex) {
-    list.innerHTML = `<p class="${SIDEBAR_HEADING}">Searching…</p>`;
-  }
-  let s: Search;
-  try {
-    s = await getSearch();
-  } catch (e) {
-    if (token === listToken) {
-      list.innerHTML = `<p class="${SIDEBAR_HEADING}">Failed to load: ${
-        esc((e as Error).message)
-      }</p>`;
-    }
-    return;
-  }
-  if (token !== listToken) return;
-
-  const { idx, names, lower, memberLower, order } = s;
-  const table = new SymbolPreviewTable();
-  const shown = (i: number) => !nat || isNative(idx.t[i]);
-  let th = "";
-  let ts = 0;
-  let total = 0;
-  for (const i of order) {
-    if (!shown(i) || !lower[i].includes(q)) continue;
-    total++;
-    if (ts < 400) {
-      ts++;
-      th += item(table, searchPreview(idx, i), idx.t[i], "", idx.s[i], names[i]);
-    }
-  }
-  let h = `<h3 class="${SIDEBAR_HEADING}">Types (${total.toLocaleString()}${
-    total > ts ? `, showing ${ts}` : ""
-  })</h3>${th}`;
-
-  if (q.length >= 3) {
-    let mh = "";
-    let n = 0;
-    for (let i = 0; i < idx.n.length; i++) {
-      if (!memberLower[i].includes(q) || !shown(idx.o[i])) continue;
-      if (++n > 200) break;
-      const m = idx.k[i] === "m";
-      mh += item(
-        table,
-        searchPreview(idx, i, true),
-        idx.t[idx.o[i]],
-        `#${encodeURIComponent(m ? `${idx.n[i]}()` : idx.n[i])}`,
-        idx.k[i],
-        `${names[idx.o[i]]}.${idx.n[i]}`,
-      );
-    }
-    h += `<h3 class="${SIDEBAR_HEADING}">${
-      n > 200 ? "Members (first 200)" : "Members"
-    }</h3>${mh || `<p class="${SIDEBAR_HEADING}">No matches</p>`}`;
-  }
-  closeSymbolPreview();
-  list.innerHTML = table.append(h);
-  markCurrent();
-}
-
-function syncQuery() {
-  const u = new URL(location.href);
-  const q = input.value.trim();
-  if (q) u.searchParams.set("q", q);
-  else u.searchParams.delete("q");
-  history.replaceState(history.state, "", u);
-  if (pageKey(u) === displayedPage) rememberDisplayedLocation();
-  writePref(() => sessionStorage, "q", q);
-}
-
-function setMenu(open: boolean) {
-  closeSymbolPreview();
-  const inside = side.contains(document.activeElement);
-  menu.setAttribute("aria-expanded", String(open));
-  menu.setAttribute("aria-label", open ? "Close search" : "Search");
-  side.toggleAttribute("data-open", open);
-  if (open) input.focus();
-  else if (inside) menu.focus();
-}
-
-document.addEventListener("keydown", (e) => {
-  if (e.defaultPrevented) return;
-  const active = document.activeElement;
-  const editable = active instanceof HTMLElement && active.isContentEditable;
-  if (e.key === "/" && !editable && !active?.matches("input, textarea, select")) {
-    e.preventDefault();
-    input.focus();
-  } else if (e.key === "Escape") {
-    if (side.hasAttribute("data-open")) setMenu(false);
-    else if (document.activeElement === input) input.blur();
-  }
-});
-
-menu.addEventListener("click", () => {
-  setMenu(menu.getAttribute("aria-expanded") !== "true");
-});
-
-side.addEventListener("click", (e) => {
-  if ((e.target as Element).closest("a")) setMenu(false);
-});
-
-input.addEventListener("input", () => {
-  clearTimeout(timer);
-  timer = setTimeout(() => {
-    syncQuery();
-    renderList();
-  }, 150);
-});
-
-nativeOnly.addEventListener("change", () => {
-  writePref(() => localStorage, "native", nativeOnly.checked ? "1" : "0");
-  renderList();
-});
-
-input.value = new URLSearchParams(location.search).get("q") ||
-  readPref(() => sessionStorage, "q") || "";
-nativeOnly.checked = readPref(() => localStorage, "native") !== "0";
-renderList();
 
 let progressShowTimer: ReturnType<typeof setTimeout> | undefined;
 let progressStepTimer: ReturnType<typeof setInterval> | undefined;
@@ -314,7 +129,7 @@ main.addEventListener("scroll", () => {
   scrollTimer = setTimeout(saveScroll, 150);
 }, { passive: true });
 
-// The sidebar query is UI state, not part of the rendered page identity.
+// Ignore legacy sidebar query parameters in page identity.
 function pageKey(url: URL): string {
   const params = new URLSearchParams(url.search);
   params.delete("q");
@@ -389,6 +204,7 @@ function mountWikiActions() {
   }
 }
 mountWikiActions();
+sidebar.refresh(true);
 main.addEventListener("click", async (event) => {
   const action = event.target instanceof Element
     ? event.target.closest<HTMLButtonElement>("button[data-wiki-edit], button[data-wiki-member-edit]")
@@ -523,7 +339,8 @@ async function navigate(url: URL, push: boolean, scrollTop?: number) {
     if (url.hash) location.replace(url.href);
     mountChangelog();
 
-    markCurrent();
+    sidebar.close();
+    sidebar.refresh();
 
     requestAnimationFrame(() => {
       if (controller.signal.aborted) return;
@@ -589,7 +406,7 @@ document.addEventListener("click", (event) => {
   if (url.hash && pageKey(url) === displayedPage) {
     event.preventDefault();
     closeSymbolPreview();
-    // Preserve the sidebar query and the current editor on fragment navigation.
+    // Preserve the current editor on fragment navigation.
     if (location.hash !== url.hash) location.hash = url.hash;
     else {
       try {
