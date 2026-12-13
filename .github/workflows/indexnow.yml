@@ -1,0 +1,56 @@
+name: IndexNow
+
+on:
+  repository_dispatch:
+    types: [vercel.deployment.promoted]
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: indexnow
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    if: github.event.client_payload.environment == 'production'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Submit queued URLs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$INDEXNOW_KEY" ]]; then
+            echo 'IndexNow disabled: INDEXNOW_KEY is not configured.'
+            exit 0
+          fi
+          queue=$(mktemp -d)
+          trap 'rm -rf "$queue"' EXIT
+          : > "$queue/urls.txt"
+          gh api --paginate --method GET "repos/$GITHUB_REPOSITORY/actions/artifacts" \
+            -f per_page=100 \
+            --jq '.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main" and (.name | startswith("indexnow-version-") or startswith("indexnow-wiki-"))) | .id' \
+            > "$queue/ids"
+          sort -u -o "$queue/ids" "$queue/ids"
+          if [[ ! -s "$queue/ids" ]]; then
+            echo 'No queued IndexNow URLs.'
+            exit 0
+          fi
+          while IFS= read -r id; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$queue/artifact.zip"
+            unzip -p "$queue/artifact.zip" urls.txt >> "$queue/urls.txt"
+            printf '\n' >> "$queue/urls.txt"
+          done < "$queue/ids"
+          deno task indexnow < "$queue/urls.txt"
+          # A failed submission exits the step before any artifact is deleted.
+          while IFS= read -r id; do
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
+          done < "$queue/ids"

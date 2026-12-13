@@ -22,9 +22,10 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       deploy: ${{ steps.wiki.outputs.deploy }}
+      previous_wiki: ${{ steps.wiki.outputs.previous_wiki }}
     steps:
       - uses: actions/cache/restore@v6
-        if: github.event_name == 'schedule'
+        if: github.event_name != 'push'
         with:
           path: .deploy-revision
           key: deploy-revision-${{ github.run_id }}-${{ github.run_attempt }}
@@ -32,6 +33,12 @@ jobs:
       - id: wiki
         shell: bash
         run: |
+          if [[ -f .deploy-revision ]]; then
+            read -r _ previous_wiki < .deploy-revision
+            if [[ "$previous_wiki" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "previous_wiki=$previous_wiki" >> "$GITHUB_OUTPUT"
+            fi
+          fi
           if [[ "$GITHUB_EVENT_NAME" != schedule ]]; then
             echo 'deploy=true' >> "$GITHUB_OUTPUT"
             exit 0
@@ -84,6 +91,33 @@ jobs:
         run: |
           echo "source=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "wiki=$(git -C .wiki rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - id: indexnow
+        name: Collect changed wiki URLs
+        if: >-
+          github.event_name != 'push' &&
+          needs.check.outputs.previous_wiki != '' &&
+          needs.check.outputs.previous_wiki != steps.revisions.outputs.wiki
+        env:
+          OLD_WIKI: ${{ needs.check.outputs.previous_wiki }}
+          NEW_WIKI: ${{ steps.revisions.outputs.wiki }}
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          set -euo pipefail
+          if ! git -C .wiki cat-file -e "$OLD_WIKI^{commit}" 2>/dev/null; then
+            git -C .wiki fetch --unshallow origin
+          fi
+          git -C .wiki diff --name-only --no-renames -z "$OLD_WIKI" "$NEW_WIKI" -- |
+            deno task indexnow:urls wiki > "$RUNNER_TEMP/urls.txt"
+          if [[ -s "$RUNNER_TEMP/urls.txt" ]]; then
+            echo 'queued=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: steps.indexnow.outputs.queued == 'true'
+        with:
+          name: indexnow-wiki-${{ steps.revisions.outputs.wiki }}
+          path: ${{ runner.temp }}/urls.txt
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

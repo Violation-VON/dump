@@ -4,13 +4,12 @@ import { parameters, returnProperty } from "../src/jmap.ts";
 import type { DeclarationDocumentation, MemberDocumentation } from "../src/documentation.ts";
 import { renderWikiDeclaration, renderWikiDescription } from "./wiki-markdown.ts";
 import { createWikiSymbols } from "./wiki-symbols.ts";
+import { wikiPageTitle } from "../src/shared.ts";
+
+export { wikiPageTitle };
 
 const MAX_PAGE_BYTES = 64 * 1024;
 const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
-
-export function wikiPageTitle(kind: string, path: string): string {
-  return `${kind}-${path.replace(/^\//, "").replaceAll("/", ".")}`;
-}
 
 export async function loadWikiDescriptions(
   meta: Meta,

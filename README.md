@@ -30,8 +30,13 @@ backup (`.github/workflows/pages.yml`).
   `robots.txt`. Vercel sets it automatically. The GitHub Pages backup reads it
   from the `SITE_URL` repository variable, which should be the Vercel URL so the
   backup's canonical links point at the primary site.
-- `INDEXNOW_KEY`: optional. When set, the build serves the key file, and
-  production builds on Vercel submit the sitemap URLs to IndexNow.
+- `INDEXNOW_KEY`: optional. Set the same key in Vercel and as a GitHub Actions
+  repository secret. The build serves the key file. Version updates and wiki
+  redeployments queue affected URLs as short-lived Actions artifacts; the
+  `IndexNow` workflow submits pending artifacts on
+  `vercel.deployment.promoted` events for production deployments, and deletes
+  them on success. Enable that event in Vercel. No sitemap-wide submissions
+  are made.
 
 ## License
 

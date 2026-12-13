@@ -18,6 +18,10 @@ export const typeUrl = (path: string, id?: string) =>
 
 export const pkgUrl = (p: string) => ePath(p);
 
+export function wikiPageTitle(kind: string, path: string): string {
+  return `${kind}-${path.replace(/^\//, "").replaceAll("/", ".")}`;
+}
+
 export const isNative = (path: string) => path.startsWith("/Script/");
 
 export const collator = new Intl.Collator("en");

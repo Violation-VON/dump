@@ -59,12 +59,13 @@ jobs:
         with:
           name: evrima-jmap
           path: ${{ runner.temp }}/incoming
-      - name: Update and publish
+      - id: update
+        name: Update dump
         env:
           EXPECTED_HEAD: ${{ github.sha }}
-          GH_TOKEN: ${{ github.token }}
           TARGET_REF: ${{ github.ref }}
           FORCE: ${{ inputs.force == true }}
+          SITE_URL: ${{ vars.SITE_URL }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD" || { echo 'Branch moved during dumping; rerun the workflow.'; exit 1; }
@@ -89,7 +90,31 @@ jobs:
           if [[ "$site_changed" == true ]]; then
             GITHUB_SHA=$(git rev-parse HEAD) deno task build
           fi
+          sha=$(git rev-parse HEAD)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "site_changed=$site_changed" >> "$GITHUB_OUTPUT"
+          if [[ "$TARGET_REF" == refs/heads/main && "$previous" != "$version" ]]; then
+            deno task indexnow:urls version "$previous" > "$RUNNER_TEMP/urls.txt"
+            if [[ -s "$RUNNER_TEMP/urls.txt" ]]; then
+              echo 'indexnow=true' >> "$GITHUB_OUTPUT"
+            fi
+          fi
+      - uses: actions/upload-artifact@v7
+        if: steps.update.outputs.indexnow == 'true'
+        with:
+          name: indexnow-version-${{ steps.update.outputs.sha }}
+          path: ${{ runner.temp }}/urls.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Publish
+        if: steps.update.outputs.sha != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_REF: ${{ github.ref }}
+          SITE_CHANGED: ${{ steps.update.outputs.site_changed }}
+        run: |
+          set -euo pipefail
           git push origin "HEAD:$TARGET_REF"
-          if [[ "$site_changed" == true && "$TARGET_REF" == refs/heads/main ]]; then
+          if [[ "$SITE_CHANGED" == true && "$TARGET_REF" == refs/heads/main ]]; then
             gh workflow run pages.yml --ref main
           fi
