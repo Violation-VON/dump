@@ -1,17 +1,17 @@
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { wikiSpinner } from "./wiki-live.ts";
 import { type SearchPreviewIndex, searchPreview, documentationSignature } from "./symbol-previews.ts";
-import { DOCS_PROSE, FOCUS, OUTLINE_BUTTON, PRIMARY_BUTTON } from "./reference-style.ts";
+import { DOCS_PROSE, FOCUS, GHOST_ICON_BUTTON, OUTLINE_BUTTON, PRIMARY_BUTTON } from "./reference-style.ts";
 import { draftPreviews } from "./wiki-draft-previews.ts";
+import { openWikiDialog, WIKI_DIALOG, type WikiDialogController } from "./wiki-dialog.ts";
 import { searchSymbolResolver, symbolAutocomplete, type ResolveSymbol, type SymbolSuggestion } from "./wiki-symbol-links.ts";
 import { fragmentOf, methodFields, replaceFragment, renderDraft, renderDraftSummary, validateProse, wikiSections, versionOf, replaceVersion, type MethodField, type WikiEditData } from "./wiki-edit-source.ts";
 
 const WIKI = "https://github.com/Violation-VON/dump/wiki";
 const MUTED = "text-steel-700 dark:text-steel-600";
-const ACTIONS = "flex flex-wrap items-center justify-end gap-2";
 const STATUS = `text-xs ${MUTED} empty:hidden`;
 const EDIT_TARGET = [
-  "scroll-mt-22 not-data-wiki-active:cursor-text rounded-sm",
+  "scroll-mt-[var(--wiki-actions-height,5.5rem)] not-data-wiki-active:cursor-text rounded-sm",
   "not-data-wiki-active:not-focus-visible:hover:outline not-data-wiki-active:not-focus-visible:hover:outline-dashed not-data-wiki-active:not-focus-visible:hover:outline-steel-600 not-data-wiki-active:not-focus-visible:hover:outline-offset-2",
   FOCUS,
   "[&>[hidden]]:hidden!",
@@ -34,13 +34,6 @@ const RICH_EDITOR = [
   "[&_.milkdown_.milkdown-block-handle]:z-2! [&_.milkdown_.milkdown-block-handle_.operation-item]:grid! [&_.milkdown_.milkdown-block-handle_.operation-item]:h-6! [&_.milkdown_.milkdown-block-handle_.operation-item]:w-5! [&_.milkdown_.milkdown-block-handle_.operation-item]:place-items-center! [&_.milkdown_.milkdown-block-handle_.operation-item]:p-0.5! [&_.milkdown_.milkdown-block-handle_.operation-item_svg]:size-4!",
   "[&_.milkdown_.milkdown-toolbar]:max-w-full! [&_.milkdown_.milkdown-slash-menu]:max-w-full! [&_.milkdown_button:focus-visible]:outline-2! [&_.milkdown_button:focus-visible]:outline-offset-1! [&_.milkdown_button:focus-visible]:outline-azure-700! dark:[&_.milkdown_button:focus-visible]:outline-azure-300!",
   "[&_.milkdown_.ProseMirror_p]:my-1.5! [&_.milkdown_.ProseMirror:focus]:outline-none!",
-].join(" ");
-const DIALOG = [
-  "fixed inset-0 m-auto w-[min(28rem,calc(100vw_-_2rem))] max-h-[calc(100dvh_-_2rem)] overflow-auto rounded-xl border border-steel-500 bg-white p-5 text-ink-700 shadow-xl dark:border-ink-500 dark:bg-ink-800 dark:text-steel-400",
-  "translate-y-1.5 scale-95 opacity-0 open:translate-y-0 open:scale-100 open:opacity-100 starting:open:translate-y-1.5 starting:open:scale-95 starting:open:opacity-0",
-  "transition-[opacity,translate,scale,display,overlay] transition-discrete duration-160 ease-out motion-reduce:transition-none",
-  "backdrop:bg-black/0 open:backdrop:bg-black/65 starting:open:backdrop:bg-black/0 backdrop:transition-[background-color,display,overlay] backdrop:transition-discrete backdrop:duration-160 backdrop:ease-out motion-reduce:backdrop:transition-none",
-  "[&_[hidden]]:hidden!",
 ].join(" ");
 interface Match { from: number; to: number; query: string }
 interface ClickCaret { text: string; offset: number }
@@ -382,14 +375,21 @@ export function openWikiEditor(
 
   const bar = document.createElement("div");
   bar.dataset.wikiActions = "";
-  bar.className = "sticky top-0 z-20 mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-steel-500 bg-white px-3 py-2.5 text-sm shadow-sm dark:border-ink-500 dark:bg-ink-950";
-  bar.innerHTML = `<span class="font-semibold">Editing documentation</span>
-    <span class="${MUTED} max-md:order-1 max-md:basis-full">Select a description or member to edit.</span>
-    <span data-wiki-count class="ms-auto ${MUTED}" aria-live="polite"></span>
-    <button type="button" data-wiki-cancel class="${OUTLINE_BUTTON}">Cancel</button>
-    <button type="button" data-wiki-save class="${PRIMARY_BUTTON}" disabled>Save</button>
-    <p data-wiki-status role="status" class="${STATUS} basis-full max-md:order-2"></p>`;
+  bar.className = "@container sticky top-0 z-20 mb-4 rounded-lg border border-steel-500 bg-white px-3 py-2.5 text-sm shadow-sm dark:border-ink-500 dark:bg-ink-950";
+  bar.innerHTML = `<div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 @min-[44rem]:grid-cols-[auto_minmax(0,1fr)_9rem_auto]">
+    <span class="col-start-1 row-start-1 font-semibold">Editing documentation</span>
+    <span data-wiki-count class="col-start-1 row-start-2 min-w-0 truncate text-xs/5 tabular-nums ${MUTED} @min-[44rem]:col-start-3 @min-[44rem]:row-start-1 @min-[44rem]:text-right" aria-live="polite">0 sections changed</span>
+    <div class="col-start-2 row-span-2 row-start-1 flex items-center gap-2 @min-[44rem]:col-start-4 @min-[44rem]:row-span-1">
+      <button type="button" data-wiki-cancel class="${OUTLINE_BUTTON}">Cancel</button>
+      <button type="button" data-wiki-save class="${PRIMARY_BUTTON}" disabled>Save</button>
+    </div>
+    <span class="col-span-2 row-start-3 ${MUTED} @min-[44rem]:col-span-1 @min-[44rem]:col-start-2 @min-[44rem]:row-start-1">Select a description or member to edit.</span>
+    </div><p data-wiki-status role="status" class="mt-2 ${STATUS}"></p>`;
   main.prepend(bar);
+  const syncBarHeight = () => main.style.setProperty("--wiki-actions-height", `${bar.offsetHeight + 8}px`);
+  const barResize = new ResizeObserver(syncBarHeight);
+  barResize.observe(bar);
+  syncBarHeight();
   main.dataset.wikiEditing = "";
   trigger.hidden = true;
   const status = bar.querySelector<HTMLElement>("[data-wiki-status]")!;
@@ -401,6 +401,7 @@ export function openWikiEditor(
   }
   let disposed = false;
   let dialog: HTMLDialogElement | undefined;
+  let dialogController: WikiDialogController | undefined;
   let active: { target: Target; close: () => void; sync: () => boolean; ready: () => boolean } | undefined;
   function errorMessage(error: unknown) { status.textContent = error instanceof Error ? error.message : String(error); }
   const changedCount = () => new Set([...drafts.keys(), ...versionDrafts.keys()]).size;
@@ -435,7 +436,7 @@ export function openWikiEditor(
   }
   function updateActions() {
     const changed = changedCount();
-    count.textContent = changed ? `${changed} ${changed === 1 ? "section" : "sections"} changed` : "";
+    count.textContent = `${changed} ${changed === 1 ? "section" : "sections"} changed`;
     save.disabled = !changed || !!active && !active.ready();
   }
   function paint(target: Target) {
@@ -825,7 +826,10 @@ export function openWikiEditor(
     }
     const keepPreview = discard || completedSource !== undefined;
     updateActions(); disposed = true;
-    dialog?.remove(); bar.remove();
+    dialogController?.destroy(); dialog?.remove();
+    dialogController = undefined; dialog = undefined;
+    barResize.disconnect(); main.style.removeProperty("--wiki-actions-height");
+    bar.remove();
     for (const target of targets.values()) {
       if (!keepPreview) restoreView(target);
       target.confirmation?.remove();
@@ -898,15 +902,25 @@ export function openWikiEditor(
       if (new TextEncoder().encode(source).length > 64 * 1024) throw new Error("The wiki page exceeds 64 KiB.");
       updateActions();
       dialog = document.createElement("dialog");
-      dialog.className = DIALOG;
-      dialog.innerHTML = `<h2 class="text-xl font-semibold">Finish on GitHub</h2><p class="my-3 text-sm">Paste your changes into the GitHub wiki editor and save the page.</p>
+      dialog.className = WIKI_DIALOG;
+      dialog.setAttribute("aria-labelledby", "wiki-finish-title");
+      dialog.innerHTML = `<header class="shrink-0 px-5 pt-5 max-md:pt-0 max-md:touch-pan-x max-md:select-none">
+        <div class="flex justify-center py-3 md:hidden" aria-hidden="true"><span class="h-1.5 w-12 rounded-full bg-steel-500 dark:bg-ink-500"></span></div>
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="wiki-finish-title" tabindex="-1" autofocus class="text-xl font-semibold focus:outline-none">Finish on GitHub</h2>
+          <button type="button" class="${GHOST_ICON_BUTTON} -m-2.25 max-md:hidden" data-close aria-label="Continue editing"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 6-12 12"/><path d="m6 6 12 12"/></svg></button>
+        </div></header>
+        <div data-dialog-scroll class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5"><p class="my-3 text-sm">Paste your changes into the GitHub wiki editor and save the page.</p>
         <div data-new-title hidden class="my-3">
           <div class="mb-1.5 flex flex-wrap items-baseline gap-x-2 text-sm"><span class="font-medium">New page title</span><span role="status" data-title-status class="${STATUS}"></span></div>
           <button type="button" data-copy-title aria-label="Copy new page title" class="${OUTLINE_BUTTON} w-full justify-between text-left"><code class="min-w-0 font-mono text-xs/5 whitespace-normal wrap-anywhere select-text"></code><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>
         </div>
-        <details class="my-3 text-sm"><summary class="cursor-pointer rounded-sm ${FOCUS}">View generated Markdown</summary><textarea class="mt-2 block w-full resize-y rounded-md border border-steel-500 p-2 font-mono text-xs dark:border-ink-500 ${FOCUS}" readonly aria-label="Generated wiki Markdown" rows="9"></textarea></details>
+        <details class="my-3 text-sm"><summary class="cursor-pointer rounded-sm ${FOCUS}">View generated Markdown</summary><textarea class="mt-2 block w-full resize-y rounded-md border border-steel-500 p-2 font-mono text-xs dark:border-ink-500 ${FOCUS} max-md:max-h-[32dvh]" readonly aria-label="Generated wiki Markdown" rows="9"></textarea></details>
         <p role="status" data-copy-status class="my-3 ${STATUS}"></p><a data-open-fallback hidden class="my-3 text-sm underline ${FOCUS}" target="_blank" rel="noopener noreferrer">Open GitHub</a>
-        <div class="${ACTIONS}"><button type="button" class="${OUTLINE_BUTTON} me-auto" data-close>Continue editing</button><button type="button" class="${OUTLINE_BUTTON}" data-done>Done</button><button type="button" class="${PRIMARY_BUTTON}" data-copy-open>Copy and open GitHub <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6"/><path d="m21 3-9 9"/><path d="M15 3h6v6"/></svg></button></div>`;
+        </div><footer class="flex shrink-0 flex-wrap items-center justify-end gap-2 px-5 pb-5 max-md:flex-col max-md:flex-nowrap max-md:items-stretch max-md:border-t max-md:border-steel-500 max-md:pt-5 max-md:pb-[max(1.25rem,env(safe-area-inset-bottom))] dark:max-md:border-ink-500">
+          <button type="button" class="${OUTLINE_BUTTON} max-md:justify-center" data-done>Done</button>
+          <button type="button" class="${PRIMARY_BUTTON} max-md:justify-center" data-copy-open>Copy and open GitHub <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6"/><path d="m21 3-9 9"/><path d="M15 3h6v6"/></svg></button>
+        </footer>`;
       const output = dialog.querySelector("textarea")!;
       output.value = source;
       const editUrl = data.exists ? `${WIKI}/${encodeURIComponent(data.title)}/_edit` : `${WIKI}/_new`;
@@ -968,27 +982,23 @@ export function openWikiEditor(
         }
         copyOpen.disabled = false;
       });
-      dialog.querySelector("[data-close]")!.addEventListener("click", () => dialog?.close());
       const modal = dialog;
       let done = false;
-      modal.querySelector("[data-done]")!.addEventListener("click", () => { done = true; modal.close(); });
-      modal.addEventListener("close", () => {
-        // Keep the closed dialogue in the DOM while display/overlay transition out.
-        // Navigation can still remove it immediately via destroy().
-        const finish = () => {
-          if (dialog !== modal) return;
-          modal.remove(); dialog = undefined;
-          if (done) {
-            destroy(false, source);
-            (initialHost?.querySelector<HTMLButtonElement>("[data-wiki-member-edit]") ?? trigger).focus({ preventScroll: true });
-          }
-          else if (!disposed) save.focus();
-        };
-        if (matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
-        else setTimeout(finish, 200);
-      }, { once: true });
-      document.body.append(dialog); dialog.showModal();
-    } catch (error) { errorMessage(error); }
+      modal.querySelector("[data-close]")!.addEventListener("click", () => dialogController?.close());
+      modal.querySelector("[data-done]")!.addEventListener("click", () => { done = true; dialogController?.close(); });
+      dialogController = openWikiDialog(modal, () => {
+        if (dialog !== modal) return;
+        modal.remove(); dialog = undefined; dialogController = undefined;
+        if (done) {
+          destroy(false, source);
+          (initialHost?.querySelector<HTMLButtonElement>("[data-wiki-member-edit]") ?? trigger).focus({ preventScroll: true });
+        } else if (!disposed) save.focus({ preventScroll: true });
+      });
+    } catch (error) {
+      dialogController?.destroy(); dialog?.remove();
+      dialogController = undefined; dialog = undefined;
+      errorMessage(error);
+    }
   });
   updateActions();
   // Entering page mode from the page action does not mount a Markdown editor.

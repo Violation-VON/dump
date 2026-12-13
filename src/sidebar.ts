@@ -1,6 +1,6 @@
 import { pkgUrl, typeUrl } from "./shared.ts";
 import { searchPreview, symbolPreviewOf, type SearchPreviewIndex, type SymbolPreview } from "./symbol-previews.ts";
-import { FOCUS, GHOST_BUTTON, LINK_DECORATION } from "./reference-style.ts";
+import { FOCUS, GHOST_ICON_BUTTON, LINK_DECORATION } from "./reference-style.ts";
 
 const STORAGE = "reference-pins-v1";
 const LINK = `text-azure-700 dark:text-azure-300 ${LINK_DECORATION} ${FOCUS}`;
@@ -271,7 +271,7 @@ export function initSidebar(
       if (event.touches.length !== 1) finishSwipe(swipe.wasOpen);
       return;
     }
-    if (!mobile.matches || drag || event.touches.length !== 1 || document.querySelector(".DocSearch-Modal")) return;
+    if (!mobile.matches || drag || event.touches.length !== 1 || document.querySelector(".DocSearch-Modal, dialog[open]")) return;
     const target = event.target;
     if (!(target instanceof Element) || target.closest("[data-pin-grip], [data-pin-drag-ghost], input, textarea, select, [contenteditable=true]")) return;
     const touch = event.changedTouches[0];
@@ -766,7 +766,7 @@ export function initSidebar(
         heading.querySelector("[data-page-pin]")?.remove();
         const edit = heading.querySelector<HTMLElement>("[data-wiki-edit]");
         edit?.classList.remove("ms-auto");
-        const control = iconButton("pin", `Pin ${pin.path}`, () => toggle(pin), `${GHOST_BUTTON} ms-auto`);
+        const control = iconButton("pin", `Pin ${pin.path}`, () => toggle(pin), `${GHOST_ICON_BUTTON} ms-auto`);
         control.dataset.pagePin = "";
         pagePin = { control, pin };
         heading.insertBefore(control, edit);
