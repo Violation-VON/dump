@@ -69,7 +69,13 @@ if (history.changes.length) {
 }
 
 const { packageDocs, typeDocs, memberDocs, symbolPreviews } =
-  await loadWikiDescriptions(meta, members, versions);
+  await loadWikiDescriptions(
+    meta,
+    members,
+    versions,
+    ".wiki",
+    siteUrl ? new URL(siteUrl).origin : undefined,
+  );
 const previews = new Map(symbolPreviews);
 
 const site = new Renderer(

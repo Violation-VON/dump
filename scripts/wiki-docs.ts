@@ -31,6 +31,7 @@ export async function loadWikiDescriptions(
   members: Record<number, Members>,
   versions: readonly string[],
   directory = ".wiki",
+  siteOrigin?: string,
 ) {
   const knownVersions = new Set(versions);
   const validVersion = (version: string | undefined) =>
@@ -123,6 +124,7 @@ export async function loadWikiDescriptions(
       const description = renderWikiDescription(
         source,
         symbols.resolver(target.path),
+        siteOrigin,
       );
       if (!validVersion(description.version)) {
         warn(
@@ -137,6 +139,7 @@ export async function loadWikiDescriptions(
     const parsed = renderWikiDeclaration(
       source,
       symbols.resolver(meta.pk[meta.t[target.index][1]], target.index),
+      siteOrigin,
     );
     if (!validVersion(parsed.description.version)) {
       warn(

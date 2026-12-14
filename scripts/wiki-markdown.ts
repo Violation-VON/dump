@@ -50,6 +50,7 @@ markdown.renderer.rules.fence = (tokens, index) => {
 interface WikiEnvironment extends Env {
   resolve?: ResolveSymbol;
   links: Set<string>;
+  siteOrigin?: string;
 }
 
 // Keep the original token content for headings and parameter parsing. Only
@@ -87,8 +88,9 @@ function declarationSource(source: string) {
 export function renderWikiDescription(
   source: string,
   resolve?: ResolveSymbol,
+  siteOrigin?: string,
 ): DeclarationDocumentation {
-  const env: WikiEnvironment = { resolve, links: new Set() };
+  const env: WikiEnvironment = { resolve, links: new Set(), siteOrigin };
   const declaration = declarationSource(source);
   return {
     ...renderDescription(markdown.parse(declaration.source, env), env),
@@ -176,7 +178,7 @@ function sanitizeWikiHtml(html: string, env: WikiEnvironment): string {
       ...MATH_TAGS,
     ],
     allowedAttributes: {
-      a: ["href", "title", "rel", "data-symbol-preview"],
+      a: ["href", "title", "rel", "target", "data-symbol-preview"],
       ol: ["start"],
       ...MATH_ATTRIBUTES,
     },
@@ -197,12 +199,14 @@ function sanitizeWikiHtml(html: string, env: WikiEnvironment): string {
         if (!attrs.href || !allowedLink(attrs.href)) {
           return { tagName: "span", attribs: {} };
         }
+        const external = new URL(attrs.href).origin !== env.siteOrigin;
         return {
           tagName: "a",
           attribs: {
             href: attrs.href,
             ...(attrs.title === undefined ? {} : { title: attrs.title }),
-            rel: "ugc nofollow",
+            rel: external ? "ugc nofollow noopener" : "ugc nofollow",
+            ...(external ? { target: "_blank" } : {}),
           },
         };
       },
@@ -220,8 +224,12 @@ interface ParsedMember {
 }
 
 /** Split declaration Markdown at top-level H2 headings, with optional method sections. */
-export function renderWikiDeclaration(source: string, resolve?: ResolveSymbol) {
-  const env: WikiEnvironment = { resolve, links: new Set() };
+export function renderWikiDeclaration(
+  source: string,
+  resolve?: ResolveSymbol,
+  siteOrigin?: string,
+) {
+  const env: WikiEnvironment = { resolve, links: new Set(), siteOrigin };
   const declaration = declarationSource(source);
   const tokens = markdown.parse(declaration.source, env);
   const render = (start: number, end: number) =>

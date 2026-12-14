@@ -60,7 +60,12 @@ markdown.renderer.rules.link_open = (
   _env,
   renderer,
 ) => {
-  tokens[index].attrSet("rel", "ugc nofollow");
+  const token = tokens[index];
+  const href = token.attrGet("href");
+  const external = typeof href === "string" &&
+    new URL(href).origin !== globalThis.location?.origin;
+  token.attrSet("rel", external ? "ugc nofollow noopener" : "ugc nofollow");
+  if (external) token.attrSet("target", "_blank");
   return renderer.renderToken(tokens, index, options);
 };
 
