@@ -1,4 +1,5 @@
 import MarkdownIt from "markdown-it";
+import { wikiMath } from "./wiki-math.ts";
 import { esc } from "./shared.ts";
 import { markWikiSymbols, type ResolveSymbol, type SymbolLink } from "./wiki-symbol-links.ts";
 
@@ -10,7 +11,7 @@ export interface WikiEditData {
   exists: boolean;
 }
 
-const markdown = new MarkdownIt({ html: false });
+const markdown = new MarkdownIt({ html: false }).use(wikiMath);
 markdown.validateLink = (href) => {
   if (!/^https?:\/\//i.test(href)) return false;
   try {
@@ -43,7 +44,7 @@ markdown.renderer.rules.link_open = (tokens, index, options, _env, renderer) => 
 // Do not silently drop unsupported source when opening a rich editor.
 // Markdown is the editor's native format; the wiki remains the authority.
 export function validateEditorMarkdown(source: string): void {
-  const parser = new MarkdownIt({ html: true });
+  const parser = new MarkdownIt({ html: true }).use(wikiMath);
   parser.validateLink = () => true;
   const visit = (tokens: ReturnType<typeof parser.parse>) => {
     for (const token of tokens) {

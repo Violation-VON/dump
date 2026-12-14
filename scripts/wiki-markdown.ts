@@ -1,4 +1,5 @@
 import MarkdownIt from "markdown-it";
+import { MATH_ATTRIBUTES, MATH_TAGS, wikiMath } from "../src/wiki-math.ts";
 import { esc } from "../src/shared.ts";
 import { markWikiSymbols } from "../src/wiki-symbol-links.ts";
 import type { ResolveSymbol, SymbolLink } from "./wiki-symbols.ts";
@@ -19,7 +20,7 @@ function allowedLink(href: string): boolean {
   }
 }
 
-const markdown = new MarkdownIt({ html: false });
+const markdown = new MarkdownIt({ html: false }).use(wikiMath);
 markdown.validateLink = allowedLink;
 // Keep image parsing enabled so image syntax is consumed, not turned into
 // a link to the image. Never emit an image or load a remote resource.
@@ -74,6 +75,7 @@ function renderSummary(
   for (const token of paragraph[1]?.children ?? []) {
     switch (token.type) {
       case "text":
+      case "math_inline":
         summaryText += token.content;
         break;
       case "code_inline":
@@ -104,9 +106,9 @@ function sanitizeWikiHtml(html: string, env: WikiEnvironment): string {
     allowedTags: [
       "p", "br", "hr", "h1", "h2", "h3", "h4", "h5", "h6", "strong", "em",
       "s", "del", "blockquote", "pre", "code", "ul", "ol", "li", "table",
-      "thead", "tbody", "tr", "th", "td", "a", "span",
+      "thead", "tbody", "tr", "th", "td", "a", "span", ...MATH_TAGS,
     ],
-    allowedAttributes: { a: ["href", "title", "rel", "data-symbol-preview"], ol: ["start"] },
+    allowedAttributes: { a: ["href", "title", "rel", "data-symbol-preview"], ol: ["start"], ...MATH_ATTRIBUTES },
     allowedSchemes: ["http", "https"],
     allowProtocolRelative: false,
     transformTags: {
