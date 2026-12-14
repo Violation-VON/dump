@@ -476,7 +476,7 @@ export function initSidebar(
   document.addEventListener("touchcancel", () => {
     if (swipe) finishSwipe(swipe.wasOpen);
   }, { passive: true, capture: true });
-  window.addEventListener("blur", () => {
+  globalThis.addEventListener("blur", () => {
     if (swipe) finishSwipe(swipe.wasOpen);
   });
 
@@ -819,12 +819,12 @@ export function initSidebar(
         event.target.closest("[data-pin-grip]"))
     ) event.preventDefault();
   });
-  window.addEventListener("pointermove", (event) => {
+  globalThis.addEventListener("pointermove", (event) => {
     if (!drag || drag.pointer !== event.pointerId) return;
     moveDrag(event.clientX, event.clientY);
     if (drag?.active) event.preventDefault();
   }, { passive: false });
-  window.addEventListener("pointerup", (event) => {
+  globalThis.addEventListener("pointerup", (event) => {
     if (!drag || drag.pointer !== event.pointerId) return;
     moveDrag(event.clientX, event.clientY);
     const rect = pinned.getBoundingClientRect();
@@ -833,10 +833,10 @@ export function initSidebar(
         event.clientY >= rect.top && event.clientY <= rect.bottom,
     );
   });
-  window.addEventListener("pointercancel", (event) => {
+  globalThis.addEventListener("pointercancel", (event) => {
     if (drag && drag.pointer === event.pointerId) finishDrag(false);
   });
-  window.addEventListener("blur", () => finishDrag(false));
+  globalThis.addEventListener("blur", () => finishDrag(false));
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && drag) {
       finishDrag(false);
@@ -952,7 +952,7 @@ export function initSidebar(
     if (!active) void loadMissingPreviews();
     announcement.textContent = `${active ? "Unpinned" : "Pinned"} ${pin.path}.`;
   }
-  window.addEventListener("storage", (event) => {
+  globalThis.addEventListener("storage", (event) => {
     if (event.key === STORAGE || event.key === null) {
       finishDrag(false);
       pins = readPins();
@@ -960,7 +960,7 @@ export function initSidebar(
       void loadMissingPreviews();
     }
   });
-  window.addEventListener("hashchange", markPins);
+  globalThis.addEventListener("hashchange", markPins);
 
   function trackSection() {
     scrollFrame = 0;
@@ -985,7 +985,7 @@ export function initSidebar(
     if (!scrollFrame) scrollFrame = requestAnimationFrame(trackSection);
   }
   main.addEventListener("scroll", scheduleTrack, { passive: true });
-  window.addEventListener("resize", scheduleTrack);
+  globalThis.addEventListener("resize", scheduleTrack);
 
   function mountContents() {
     sections = [];

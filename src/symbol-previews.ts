@@ -463,7 +463,7 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
       close();
     }
   }, { capture: true, passive: true });
-  window.addEventListener("resize", close);
+  globalThis.addEventListener("resize", close);
   document.addEventListener("click", close);
   document.addEventListener("keydown", (event) => {
     if (event.key === "Tab" && card.hasAttribute("data-open")) {

@@ -1,4 +1,4 @@
-import MarkdownIt from "markdown-it";
+import MarkdownIt, { type Env } from "markdown-it";
 import { wikiMath } from "./wiki-math.ts";
 import { esc } from "./shared.ts";
 import {
@@ -30,7 +30,7 @@ markdown.validateLink = (href) => {
 };
 markdown.renderer.rules.image = () => "";
 
-interface DraftRenderEnvironment {
+interface DraftRenderEnvironment extends Env {
   resolve?: ResolveSymbol;
   previewAttribute?: (href: string) => string;
 }
@@ -81,7 +81,7 @@ export function validateEditorMarkdown(source: string): void {
       }
       if (token.type === "link_open") {
         const href = token.attrGet("href") ?? "";
-        if (!markdown.validateLink(href)) {
+        if (typeof href !== "string" || !markdown.validateLink(href)) {
           throw new Error("Only HTTP(S) links are supported in documentation.");
         }
       }

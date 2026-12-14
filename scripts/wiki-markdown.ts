@@ -1,4 +1,4 @@
-import MarkdownIt from "markdown-it";
+import MarkdownIt, { type Env } from "markdown-it";
 import { MATH_ATTRIBUTES, MATH_TAGS, wikiMath } from "../src/wiki-math.ts";
 import { esc } from "../src/shared.ts";
 import { markWikiSymbols } from "../src/wiki-symbol-links.ts";
@@ -8,7 +8,7 @@ import type {
   MemberDocumentation,
 } from "../src/documentation.ts";
 // @ts-types="npm:@types/sanitize-html@^2.16.2"
-import sanitizeHtml from "sanitize-html";
+import sanitizeHtml, { type Tag } from "sanitize-html";
 import {
   CODE_BLOCK,
   CODE_CLASSES,
@@ -47,7 +47,7 @@ markdown.renderer.rules.fence = (tokens, index) => {
   return `<pre class="${CODE_BLOCK}">${header}<code class="${CODE_CONTENT}">${code}</code></pre>\n`;
 };
 
-interface WikiEnvironment {
+interface WikiEnvironment extends Env {
   resolve?: ResolveSymbol;
   links: Set<string>;
 }
@@ -184,7 +184,7 @@ function sanitizeWikiHtml(html: string, env: WikiEnvironment): string {
     allowedClasses: CODE_CLASSES,
     allowProtocolRelative: false,
     transformTags: {
-      a: (_tag, attrs) => {
+      a: (_tag, attrs): Tag => {
         // Only destinations emitted by the symbol renderer can be relative.
         if (
           attrs["data-symbol-preview"] === "true" && env.links.has(attrs.href)

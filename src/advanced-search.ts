@@ -1,4 +1,4 @@
-import docsearch from "@docsearch/js/docsearch";
+import docsearchModule from "@docsearch/js/docsearch";
 import "@docsearch/css";
 import { installSearchCompletions } from "./search-completions.ts";
 import {
@@ -112,6 +112,9 @@ document.addEventListener("reference-search", (event) => {
   button.click();
 });
 
+// Deno treats this entry as CommonJS because the package omits `type: module`.
+// Vite loads its ES module, whose default export is the DocSearch initializer.
+const docsearch = docsearchModule as unknown as typeof docsearchModule.default;
 docsearch({
   container: "#docsearch",
   appId: APP_ID,
@@ -168,7 +171,7 @@ docsearch({
           params.requests.map(async (request) => {
             if (
               request.indexName !== INDEX || request.type === "facet" ||
-              typeof request.query !== "string"
+              !("query" in request) || typeof request.query !== "string"
             ) return request;
             // DocSearch normally retrieves only its own display attributes.
             const withKind = request.attributesToRetrieve

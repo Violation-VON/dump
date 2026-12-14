@@ -1,6 +1,6 @@
 import { tex } from "@mdit/plugin-tex";
 import katex, { type KatexOptions } from "katex";
-import type MarkdownIt from "markdown-it";
+import type { MarkdownIt } from "markdown-it";
 
 export const MATH_OPTIONS: KatexOptions = {
   output: "mathml",

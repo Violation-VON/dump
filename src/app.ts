@@ -310,7 +310,7 @@ main.addEventListener("click", async (event) => {
 function confirmNavigation(): boolean {
   if (!wikiEditor?.hasUnsavedChanges()) return true;
   if (
-    !window.confirm("You have unsaved documentation changes. Leave this page?")
+    !globalThis.confirm("You have unsaved documentation changes. Leave this page?")
   ) return false;
   wikiEditor.destroy();
   wikiEditor = undefined;

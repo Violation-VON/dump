@@ -358,8 +358,8 @@ function autocomplete(
       close();
     }
   };
-  window.addEventListener("scroll", onScroll, true);
-  window.addEventListener("resize", close);
+  globalThis.addEventListener("scroll", onScroll, true);
+  globalThis.addEventListener("resize", close);
   return {
     schedule,
     keydown,
@@ -367,8 +367,8 @@ function autocomplete(
     destroy() {
       close();
       menu.remove();
-      window.removeEventListener("scroll", onScroll, true);
-      window.removeEventListener("resize", close);
+      globalThis.removeEventListener("scroll", onScroll, true);
+      globalThis.removeEventListener("resize", close);
     },
   };
 }
@@ -489,7 +489,7 @@ export function openWikiEditor(
     ) {
       // Never silently reapply edits to a different GitHub revision.
       if (
-        !window.confirm(
+        !globalThis.confirm(
           "GitHub has newer documentation. Load it and discard the visible local changes?",
         )
       ) {
@@ -1118,7 +1118,7 @@ export function openWikiEditor(
             },
           })
         ));
-        function sync(): boolean {
+        const sync = (): boolean => {
           if (!ready || fieldClosed) return true;
           const previous = field.content;
           try {
@@ -1137,10 +1137,10 @@ export function openWikiEditor(
             updateActions();
             return false;
           }
-        }
+        };
         crepe.on((listener) => listener.markdownUpdated(sync));
         const creation = crepe.create();
-        function closeField() {
+        const closeField = () => {
           if (fieldClosed) return;
           sync();
           fieldClosed = true;
@@ -1148,7 +1148,7 @@ export function openWikiEditor(
           void creation.then(() => crepe.destroy(), () => crepe.destroy())
             .catch(console.error);
           removeField();
-        }
+        };
         fieldEditor = {
           field,
           sync,
@@ -1232,7 +1232,7 @@ export function openWikiEditor(
     ) return;
     const target = targetOf(event);
     if (!target || target === active?.target) return;
-    const selection = window.getSelection();
+    const selection = globalThis.getSelection();
     if (
       selection && !selection.isCollapsed && selection.anchorNode &&
       target.host.contains(selection.anchorNode)
@@ -1317,7 +1317,7 @@ export function openWikiEditor(
     }
     main.removeEventListener("click", click);
     main.removeEventListener("keydown", keydown);
-    window.removeEventListener("beforeunload", beforeUnload);
+    globalThis.removeEventListener("beforeunload", beforeUnload);
     delete main.dataset.wikiEditing;
     trigger.disabled = false;
     trigger.hidden = false;
@@ -1326,7 +1326,7 @@ export function openWikiEditor(
     const valid = active?.sync() ?? true;
     if (
       (changedCount() || !valid) &&
-      !window.confirm("Discard your changes to this page?")
+      !globalThis.confirm("Discard your changes to this page?")
     ) return;
     destroy(true);
     (initialHost?.querySelector<HTMLButtonElement>("[data-wiki-member-edit]") ??
@@ -1418,7 +1418,7 @@ export function openWikiEditor(
               await navigator.clipboard.writeText(text);
               status.textContent = "Title copied.";
             } catch {
-              const selection = window.getSelection();
+              const selection = globalThis.getSelection();
               if (selection) {
                 const range = document.createRange();
                 range.selectNodeContents(code);
@@ -1445,7 +1445,7 @@ export function openWikiEditor(
         try {
           // Start copying and reserve the tab during the click's user activation.
           const copying = navigator.clipboard.writeText(source);
-          tab = window.open("about:blank", "_blank");
+          tab = globalThis.open("about:blank", "_blank");
           if (tab) tab.opener = null;
           await copying;
         } catch {
@@ -1510,6 +1510,6 @@ export function openWikiEditor(
         "This member cannot be edited safely here. Edit it on GitHub.",
       );}
   }
-  window.addEventListener("beforeunload", beforeUnload);
+  globalThis.addEventListener("beforeunload", beforeUnload);
   return { hasUnsavedChanges, destroy: () => destroy() };
 }

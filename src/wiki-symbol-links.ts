@@ -1,4 +1,4 @@
-import type MarkdownIt from "markdown-it";
+import type { Token } from "markdown-it";
 import { typeUrl } from "./shared.ts";
 import type { SearchIndex } from "./types.ts";
 
@@ -89,7 +89,7 @@ export function createSymbolResolver(
 // Keep original token content intact; headings and explicit links never resolve
 // code spans as wiki symbols. Shared by the build and browser renderers.
 export function markWikiSymbols(
-  tokens: ReturnType<MarkdownIt["parse"]>,
+  tokens: Token[],
   resolve: ResolveSymbol,
 ) {
   for (const [i, token] of tokens.entries()) {
@@ -102,7 +102,7 @@ export function markWikiSymbols(
       else if (child.type === "link_close") inLink = false;
       else if (child.type === "code_inline" && !inLink) {
         const link = resolve(child.content);
-        if (link) child.meta = link;
+        if (link) child.meta = { ...link };
       }
     }
   }

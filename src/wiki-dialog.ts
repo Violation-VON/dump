@@ -257,7 +257,7 @@ export function openWikiDialog(
     passive: true,
     signal,
   });
-  window.addEventListener("blur", cancelSwipe, { signal });
+  globalThis.addEventListener("blur", cancelSwipe, { signal });
   mobile.addEventListener("change", cancelSwipe, { signal });
   reducedMotion.addEventListener("change", () => {
     if (reducedMotion.matches && closing && dialog.open) dialog.close();

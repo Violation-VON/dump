@@ -101,7 +101,7 @@ export function initChangelog(main: HTMLElement, onUrlChange: () => void) {
   refreshVersionLink();
   if (!storageListening) {
     storageListening = true;
-    window.addEventListener("storage", (event) => {
+    globalThis.addEventListener("storage", (event) => {
       if (event.key === SEEN_VERSION || event.key === null) {
         refreshVersionLink();
       }
@@ -308,10 +308,10 @@ export function initChangelog(main: HTMLElement, onUrlChange: () => void) {
   }
 
   fragmentListeners = new AbortController();
-  window.addEventListener("hashchange", scrollToMember, {
+  globalThis.addEventListener("hashchange", scrollToMember, {
     signal: fragmentListeners.signal,
   });
-  window.addEventListener("popstate", syncMemberTarget, {
+  globalThis.addEventListener("popstate", syncMemberTarget, {
     signal: fragmentListeners.signal,
   });
 

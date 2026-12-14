@@ -281,7 +281,7 @@ export function installSearchCompletions(options: Options) {
     const caret = caretRect(input!, cursor);
     const margin = 8, gap = 4;
     panel.style.maxHeight = "";
-    const below = window.innerHeight - caret.bottom - gap - margin;
+    const below = globalThis.innerHeight - caret.bottom - gap - margin;
     const above = caret.top - gap - margin;
     const height = panel.getBoundingClientRect().height;
     const upwards = below < height && above > below;
@@ -292,7 +292,7 @@ export function installSearchCompletions(options: Options) {
     panel.style.left = `${
       Math.max(
         margin,
-        Math.min(caret.left, window.innerWidth - bounds.width - margin),
+        Math.min(caret.left, globalThis.innerWidth - bounds.width - margin),
       )
     }px`;
     panel.style.top = `${
@@ -453,7 +453,7 @@ export function installSearchCompletions(options: Options) {
   // Closing on viewport changes avoids stale caret coordinates and requires
   // no persistent window listeners when DocSearch unmounts the modal.
   const lifetime = new AbortController();
-  window.addEventListener("resize", hide, { signal: lifetime.signal });
+  globalThis.addEventListener("resize", hide, { signal: lifetime.signal });
   const observer = new MutationObserver(() => {
     if (header.isConnected) return;
     hide();
