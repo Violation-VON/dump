@@ -17,7 +17,7 @@
   },
   "nodeModulesDir": "auto",
   "imports": {
-    "@docsearch/css": "npm:@docsearch/css@^5",
+    "@docsearch/css": "npm:@docsearch/css@^5.2.0",
     "@docsearch/js": "npm:@docsearch/js@^5.2.0",
     "@docsearch/js/docsearch": "npm:@docsearch/js@^5.2.0/docsearch",
     "hash-wasm": "npm:hash-wasm@^4.13.0",

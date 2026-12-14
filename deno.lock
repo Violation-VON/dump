@@ -1,7 +1,7 @@
 {
   "version": "5",
   "specifiers": {
-    "npm:@docsearch/css@5": "5.2.0",
+    "npm:@docsearch/css@^5.2.0": "5.2.0",
     "npm:@docsearch/js@^5.2.0": "5.2.0",
     "npm:@milkdown/crepe@7.25.0": "7.25.0_micromark@4.0.3",
     "npm:@milkdown/kit@7.25.0": "7.25.0_@codemirror+language@6.13.1_@codemirror+state@6.7.6_@codemirror+view@6.44.3_micromark@4.0.3",
@@ -2352,7 +2352,7 @@
   },
   "workspace": {
     "dependencies": [
-      "npm:@docsearch/css@5",
+      "npm:@docsearch/css@^5.2.0",
       "npm:@docsearch/js@^5.2.0",
       "npm:@milkdown/crepe@7.25.0",
       "npm:@milkdown/kit@7.25.0",
