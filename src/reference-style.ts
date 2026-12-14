@@ -26,13 +26,13 @@ export const ICON_GHOST_BUTTON = `${GHOST_ICON_BASE} outline-lime-500`;
 export const LINK_DECORATION =
   "underline decoration-current/50 decoration-dotted hover:decoration-current hover:decoration-solid";
 
-export const ROW =
-  "border-t border-steel-500 first:border-t-0 even:bg-steel-50 dark:border-ink-500 dark:even:bg-ink-900";
+export const LINK = "ref-link";
+export const ROW = "ref-row";
+export const CELL = "ref-cell";
 
 // Static pages use :target; dynamically rendered changelog rows use the
 // synchronised fragment attribute instead. The styling is otherwise shared.
-export const MEMBER =
-  `font-bold ${FOCUS} before:mr-0.5 before:text-steel-700 dark:before:text-steel-600 before:opacity-0 before:content-['#'] ${LINK_DECORATION} group-hover:before:opacity-100 group-[:is(:target:not([data-changelog-member]),[data-member-target])]:before:opacity-100`;
+export const MEMBER = "ref-member";
 
 export const MEMBER_ROW =
   `group [&:is(:target:not([data-changelog-member]),[data-member-target])]:bg-straw-100 dark:[&:is(:target:not([data-changelog-member]),[data-member-target])]:bg-straw-900 ${ROW}`;

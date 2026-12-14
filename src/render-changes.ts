@@ -16,7 +16,9 @@ import type { Page } from "./render.ts";
 import { detectRenames, type DisplayMember } from "./member-renames.ts";
 import { cardFrame } from "./social-card.ts";
 import {
+  CELL,
   FOCUS,
+  LINK,
   LINK_DECORATION,
   MEMBER,
   MEMBER_ROW,
@@ -25,13 +27,13 @@ import {
 import { collator, esc, isNative, pkgUrl, typeUrl } from "./shared.ts";
 
 // Match the reference renderer's typography, tables, and focus states.
-const LINK = `text-azure-700 ${LINK_DECORATION} dark:text-azure-300 ${FOCUS}`;
+
 const MUTED = "text-steel-700 dark:text-steel-600";
 const HEADING =
   "mt-6.5 rounded-t-sm bg-ink-300 px-2.5 py-1.5 text-sm font-bold text-white dark:bg-ink-400 dark:text-steel-200";
 const BOX =
   "overflow-x-auto border border-t-0 border-steel-500 dark:border-ink-500";
-const CELL = "px-2.5 py-1.25 align-top";
+
 const NUM = `w-px whitespace-nowrap text-right tabular-nums ${CELL}`;
 const COUNT = `${NUM} ${MUTED}`;
 const KIND_CELL = `w-px whitespace-nowrap text-right ${CELL}`;

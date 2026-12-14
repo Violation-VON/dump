@@ -28,6 +28,42 @@
   --color-straw-900: #4a3f12;
 }
 
+/* Keep repeated reference table styles out of the generated HTML. */
+@layer components {
+  .ref-link,
+  .ref-member-link,
+  .ref-member {
+    @apply underline decoration-current/50 decoration-dotted hover:decoration-current
+      hover:decoration-solid focus-visible:outline-2 focus-visible:outline-offset-1
+      focus-visible:outline-azure-700 dark:focus-visible:outline-azure-300;
+  }
+
+  .ref-link {
+    @apply text-azure-700 dark:text-azure-300;
+  }
+
+  .ref-member-link,
+  .ref-member {
+    @apply font-bold;
+  }
+
+  .ref-member {
+    @apply before:mr-0.5 before:text-steel-700 before:opacity-0 before:content-['#']
+      group-hover:before:opacity-100
+      group-[:is(:target:not([data-changelog-member]),[data-member-target])]:before:opacity-100
+      dark:before:text-steel-600;
+  }
+
+  .ref-row {
+    @apply border-t border-steel-500 first:border-t-0 even:bg-steel-50
+      dark:border-ink-500 dark:even:bg-ink-900;
+  }
+
+  .ref-cell {
+    @apply px-2.5 py-1.25 align-top;
+  }
+}
+
 /* Match DocSearch's supported theme variables to the reference palette.
    The extra specificity keeps these overrides independent of CSS import order. */
 html:root[data-theme] {
@@ -96,9 +132,9 @@ html:root[data-theme="dark"] {
   --docsearch-search-button-text-color: currentColor;
   --docsearch-key-background: rgb(255 255 255 / 10%);
   --docsearch-key-color: currentColor;
-  @apply rounded-lg text-white hover:bg-white/20 lg:box-border lg:w-full
-    focus-visible:outline-2 focus-visible:outline-offset-1
-    focus-visible:outline-azure-700 dark:text-steel-200
+  @apply rounded-lg text-white hover:bg-white/20 focus-visible:outline-2
+    focus-visible:outline-offset-1 focus-visible:outline-azure-700
+    lg:box-border lg:w-full dark:text-steel-200
     dark:focus-visible:outline-azure-300;
 }
 
@@ -136,7 +172,7 @@ html:root[data-theme="dark"] {
 .DocSearch-Hit a[data-reference-badge] .DocSearch-Hit-icon::before {
   content: var(--reference-badge);
   @apply grid size-8 place-items-center rounded-lg bg-steel-200 font-sans
-    text-base font-medium leading-none text-steel-700 dark:bg-black
+    text-base leading-none font-medium text-steel-700 dark:bg-black
     dark:text-[#c7c7c7];
 }
 

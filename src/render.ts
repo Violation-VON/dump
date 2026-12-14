@@ -11,8 +11,10 @@ import { type History, type MemberChange, requireCurrent } from "./changes.ts";
 import { LastChanges, lastChangeUrl, type Transition } from "./last-changed.ts";
 import { cardFrame } from "./social-card.ts";
 import {
+  CELL,
   DOCS_PROSE,
   FOCUS,
+  LINK,
   LINK_DECORATION,
   MEMBER,
   ROW,
@@ -22,7 +24,7 @@ import type {
   MemberDocumentation,
 } from "./documentation.ts";
 
-const MEMBER_LINK = `font-bold ${FOCUS} ${LINK_DECORATION}`;
+const MEMBER_LINK = "ref-member-link";
 
 export interface TypeEntry {
   i: number;
@@ -49,7 +51,6 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const label = (p: string) => p || "(none)";
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-const LINK = `text-azure-700 ${LINK_DECORATION} dark:text-azure-300 ${FOCUS}`;
 const LINKS =
   "[&_a]:text-azure-700 dark:[&_a]:text-azure-300 [&_a]:focus-visible:outline-2 [&_a]:focus-visible:outline-offset-1 [&_a]:focus-visible:outline-azure-700 dark:[&_a]:focus-visible:outline-azure-300";
 const MUTED = "text-steel-700 dark:text-steel-600";
@@ -57,9 +58,8 @@ const HEADING =
   "mt-6.5 rounded-t-sm bg-ink-300 px-2.5 py-1.5 text-sm font-bold text-white dark:bg-ink-400 dark:text-steel-200";
 const BOX =
   "overflow-x-auto border border-t-0 border-steel-500 dark:border-ink-500";
-const TYPE_CELL = "w-px whitespace-nowrap px-2.5 py-1.25 text-right align-top";
-const CELL = "px-2.5 py-1.25 align-top";
-const DIM_CELL = `w-px whitespace-nowrap px-2.5 py-1.25 align-top ${MUTED}`;
+const TYPE_CELL = `${CELL} w-px whitespace-nowrap text-right`;
+const DIM_CELL = `${CELL} w-px whitespace-nowrap ${MUTED}`;
 
 function withStaleIcon(content: string, icon: string, compact = false): string {
   return icon
