@@ -23,7 +23,7 @@ const minifyWikiHtml = (html: string) =>
   minify(html, {
     collapseWhitespace: true,
     removeComments: true,
-    ignoreCustomFragments: [/<math\b[^>]*>[\s\S]*?<\/math>/],
+    ignoreCustomFragments: [/<span><math\b[^>]*>[\s\S]*?<\/math><\/span>/],
   });
 
 export async function loadWikiDescriptions(
