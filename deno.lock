@@ -2,7 +2,7 @@
   "version": "5",
   "specifiers": {
     "npm:@docsearch/css@5": "5.2.0",
-    "npm:@docsearch/js@5": "5.2.0",
+    "npm:@docsearch/js@^5.2.0": "5.2.0",
     "npm:@milkdown/crepe@7.17.1": "7.17.1",
     "npm:@milkdown/kit@7.17.1": "7.17.1_@codemirror+language@6.13.1_@codemirror+state@6.7.6_@codemirror+view@6.44.3",
     "npm:@tailwindcss/typography@~0.5.20": "0.5.20_tailwindcss@4.3.5",
@@ -2282,7 +2282,7 @@
   "workspace": {
     "dependencies": [
       "npm:@docsearch/css@5",
-      "npm:@docsearch/js@5",
+      "npm:@docsearch/js@^5.2.0",
       "npm:@milkdown/crepe@7.17.1",
       "npm:@milkdown/kit@7.17.1",
       "npm:@tailwindcss/typography@~0.5.20",
