@@ -3,10 +3,13 @@ import { wikiMath } from "./wiki-math.ts";
 import { esc } from "./shared.ts";
 import { markWikiSymbols, type ResolveSymbol, type SymbolLink } from "./wiki-symbol-links.ts";
 
-export interface WikiEditData {
+export interface WikiEditTarget {
   title: string;
   package: string;
   path?: string;
+}
+
+export interface WikiEditData extends WikiEditTarget {
   source: string;
   exists: boolean;
 }

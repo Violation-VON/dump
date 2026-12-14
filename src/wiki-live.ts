@@ -1,12 +1,12 @@
-import type { WikiEditData } from "./wiki-edit-source.ts";
+import type { WikiEditData, WikiEditTarget } from "./wiki-edit-source.ts";
 
 const RAW_WIKI = "https://raw.githubusercontent.com/wiki/Violation-VON/dump/";
 const MAX_PAGE_BYTES = 64 * 1024;
 
-// A fresh request for each edit session. Never silently edit the deployed
-// snapshot if GitHub is unreachable or returns an unexpected response.
-export async function fetchWikiPage(snapshot: WikiEditData, signal?: AbortSignal): Promise<WikiEditData> {
-  const url = new URL(`${encodeURIComponent(snapshot.title)}.md`, RAW_WIKI);
+// A fresh request for each edit session. Never edit stale documentation
+// if GitHub is unreachable or returns an unexpected response.
+export async function fetchWikiPage(target: WikiEditTarget, signal?: AbortSignal): Promise<WikiEditData> {
+  const url = new URL(`${encodeURIComponent(target.title)}.md`, RAW_WIKI);
   url.searchParams.set("_", String(Date.now()));
   const timeout = AbortSignal.timeout(15_000);
   const response = await fetch(url, {
@@ -17,11 +17,9 @@ export async function fetchWikiPage(snapshot: WikiEditData, signal?: AbortSignal
     if (signal?.aborted) throw error;
     throw new Error("Could not load the latest documentation from GitHub. Try again.");
   });
-  if (response.status === 404 && !snapshot.exists) return { ...snapshot, source: "", exists: false };
+  if (response.status === 404) return { ...target, source: "", exists: false };
   if (!response.ok) {
-    throw new Error(response.status === 404
-      ? "This wiki page no longer exists on GitHub. Check the wiki before editing."
-      : `Could not load the latest documentation from GitHub (${response.status}). Try again.`);
+    throw new Error(`Could not load the latest documentation from GitHub (${response.status}). Try again.`);
   }
   const reader = response.body?.getReader();
   if (!reader) throw new Error("GitHub returned no documentation content. Try again.");
@@ -42,7 +40,7 @@ export async function fetchWikiPage(snapshot: WikiEditData, signal?: AbortSignal
   } finally {
     reader.releaseLock();
   }
-  return { ...snapshot, source, exists: true };
+  return { ...target, source, exists: true };
 }
 
 // Keep the same icon footprint as the edit pencil so loading never moves text.

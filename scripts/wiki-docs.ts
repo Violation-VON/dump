@@ -30,11 +30,10 @@ export async function loadWikiDescriptions(
   const packageDocs = new Map<string, DeclarationDocumentation>();
   const typeDocs = new Map<string, DeclarationDocumentation>();
   const memberDocs = new Map<string, Map<string, MemberDocumentation>>();
-  const targets = new Map<string, { path: string; docs: Map<string, DeclarationDocumentation>; index?: number } | null>();
+  const targets = new Map<string, { path: string; docs: Map<string, DeclarationDocumentation>; index?: number }>();
   const add = (kind: string, path: string, docs: Map<string, DeclarationDocumentation>, index?: number) => {
     const file = `${wikiPageTitle(kind, path)}.md`;
-    if (targets.has(file)) targets.set(file, null);
-    else targets.set(file, { path, docs, index });
+    targets.set(file, { path, docs, index });
   };
   for (const pkg of meta.pk) add("Package", pkg, packageDocs);
   for (const [index, [name, pk, , kind]] of meta.t.entries()) {
@@ -43,18 +42,12 @@ export async function loadWikiDescriptions(
     add(category[0].toUpperCase() + category.slice(1), path, typeDocs, index);
   }
 
-  // Keep the accepted original Markdown, not reconstructed rendered HTML.
-  // An absent entry means an ambiguous title or an unreadable/oversized file.
-  const wikiSources = new Map<string, { source: string; exists: boolean }>();
-  for (const [file, target] of targets) {
-    if (target) wikiSources.set(file.slice(0, -3), { source: "", exists: false });
-  }
   const symbols = createWikiSymbols(meta, members);
   let stat: Deno.FileInfo;
   try {
     stat = await Deno.lstat(directory);
   } catch (e) {
-    if (e instanceof Deno.errors.NotFound) return { packageDocs, typeDocs, memberDocs, wikiSources, symbolPreviews: symbols.previews(typeDocs, memberDocs) };
+    if (e instanceof Deno.errors.NotFound) return { packageDocs, typeDocs, memberDocs, symbolPreviews: symbols.previews(typeDocs, memberDocs) };
     throw e;
   }
   if (!stat.isDirectory || stat.isSymlink) {
@@ -67,17 +60,11 @@ export async function loadWikiDescriptions(
     if (!/^(Package|Class|Struct|Enum)-.*\.md$/.test(entry.name)) continue;
     const warn = (reason: string) =>
       console.warn(`Wiki: ignoring ${JSON.stringify(entry.name)} (${reason}).`);
-    if (!targets.has(entry.name)) {
+    const target = targets.get(entry.name);
+    if (!target) {
       warn("unknown declaration");
       continue;
     }
-    const target = targets.get(entry.name);
-    if (!target) {
-      warn("ambiguous declaration");
-      continue;
-    }
-    const title = entry.name.slice(0, -3);
-    wikiSources.delete(title);
     if (!entry.isFile || entry.isSymlink) {
       warn("not a regular file");
       continue;
@@ -103,7 +90,6 @@ export async function loadWikiDescriptions(
       warn("invalid UTF-8");
       continue;
     }
-    wikiSources.set(title, { source, exists: true });
     if (target.index === undefined) {
       const description = renderWikiDescription(source, symbols.resolver(target.path));
       if (!validVersion(description.version)) {
@@ -212,5 +198,5 @@ export async function loadWikiDescriptions(
   console.log(`Loaded ${[...typeDocs.values()].filter((doc) => doc.html).length} class, struct and enum descriptions.`);
   const memberCount = [...memberDocs.values()].reduce((sum, docs) => sum + docs.size, 0);
   console.log(`Loaded ${memberCount} member descriptions.`);
-  return { packageDocs, typeDocs, memberDocs, wikiSources, symbolPreviews: symbols.previews(typeDocs, memberDocs) };
+  return { packageDocs, typeDocs, memberDocs, symbolPreviews: symbols.previews(typeDocs, memberDocs) };
 }

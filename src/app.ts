@@ -1,7 +1,7 @@
 import { initChangelog } from "./changelog.ts";
 import { ICON_GHOST_BUTTON } from "./reference-style.ts";
 import type { WikiEditorController } from "./wiki-editor.ts";
-import type { WikiEditData } from "./wiki-edit-source.ts";
+import type { WikiEditTarget } from "./wiki-edit-source.ts";
 import { fetchWikiPage, wikiSpinner } from "./wiki-live.ts";
 import { initSymbolPreviews, type SearchPreviewIndex } from "./symbol-previews.ts";
 import { initSidebar } from "./sidebar.ts";
@@ -227,15 +227,15 @@ main.addEventListener("click", async (event) => {
   action.classList.add(visibility);
   icon.replaceWith(spinner);
   try {
-    const snapshot = JSON.parse(main.querySelector<HTMLScriptElement>("script[data-wiki-edit-data]")!.textContent!) as WikiEditData;
+    const target = JSON.parse(main.querySelector<HTMLScriptElement>("script[data-wiki-edit-data]")!.textContent!) as WikiEditTarget;
     const [data, { openWikiEditor }, search] = await Promise.all([
-      fetchWikiPage(snapshot, controller.signal),
+      fetchWikiPage(target, controller.signal),
       import("./wiki-editor.ts"),
       getSearch(),
     ]);
     if (controller.signal.aborted || !trigger.isConnected || !action.isConnected) return;
     wikiEditor?.destroy();
-    wikiEditor = openWikiEditor(main, trigger, snapshot, data, search.idx, member);
+    wikiEditor = openWikiEditor(main, trigger, data, search.idx, member);
     closeSymbolPreview();
   } catch (error) {
     if (controller.signal.aborted) return;

@@ -235,7 +235,6 @@ interface Target {
   body: HTMLElement | null;
   preview?: HTMLElement;
   original: string;
-  liveChanged: boolean;
   lastChange: string;
   stale: boolean;
   confirmation?: HTMLButtonElement;
@@ -245,7 +244,6 @@ interface Target {
 export function openWikiEditor(
   main: HTMLElement,
   trigger: HTMLButtonElement,
-  snapshot: WikiEditData,
   data: WikiEditData,
   search: SearchPreviewIndex,
   initialHost?: HTMLElement,
@@ -261,16 +259,12 @@ export function openWikiEditor(
   const counts = new Map<string, number>();
   for (const member of members) counts.set(nameOf(member), (counts.get(nameOf(member)) ?? 0) + 1);
   const structure = isPackage ? undefined : wikiSections(data.source);
-  const snapshotStructure = isPackage ? undefined : wikiSections(snapshot.source);
   const versionOrder = new Map(search.wikiVersions.map((version, i) => [version, i]));
   const declarationVersion = versionOf(data.source, null, structure);
   function add(host: HTMLElement, name: string | null, body: HTMLElement | null) {
     try {
       const warning = body?.querySelector<HTMLElement>("[data-stale-trigger]") ?? undefined;
       const original = fragmentOf(data.source, name, isPackage, structure);
-      let published: string | undefined;
-      try { published = fragmentOf(snapshot.source, name, isPackage, snapshotStructure); }
-      catch { /* The live wiki may have repaired duplicate headings. */ }
       const lastChange = host.dataset.wikiLastChange ?? "";
       const explicit = versionOf(data.source, name, structure);
       // Match Renderer.staleIcon: member override, declaration default,
@@ -280,7 +274,7 @@ export function openWikiEditor(
       const changedAt = versionOrder.get(lastChange);
       const stale = !!original && (!isPackage || !!explicit) && verifiedAt !== undefined && changedAt !== undefined && verifiedAt < changedAt;
       targets.set(host, {
-        name, host, body, original, liveChanged: original !== published,
+        name, host, body, original,
         lastChange, stale, warning,
       });
     } catch { /* Duplicate wiki headings cannot be edited safely here. */ }
@@ -338,7 +332,7 @@ export function openWikiEditor(
   function paintSummaries() {
     for (const { compactName, rows } of summaryTables) {
       const summaries = rows.map(({ target }) => {
-        if (!target || (!drafts.has(target.name) && !target.liveChanged && !versionDrafts.has(target.name))) return undefined;
+        if (!target) return undefined;
         return renderDraftSummary(drafts.get(target.name) ?? target.original, { resolve, previewAttribute: previewTable.attribute });
       });
       const showDocs = rows.some(({ original }, i) => summaries[i] === undefined ? !!original?.firstElementChild : !!summaries[i]);
@@ -396,9 +390,6 @@ export function openWikiEditor(
   const save = bar.querySelector<HTMLButtonElement>("[data-wiki-save]")!;
   const count = bar.querySelector<HTMLElement>("[data-wiki-count]")!;
   let lookup: ReturnType<typeof symbolAutocomplete> | undefined;
-  if (data.source !== snapshot.source || data.exists !== snapshot.exists) {
-    status.textContent = "Loaded newer documentation from GitHub.";
-  }
   let disposed = false;
   let dialog: HTMLDialogElement | undefined;
   let dialogController: WikiDialogController | undefined;
@@ -443,12 +434,12 @@ export function openWikiEditor(
     target.preview?.remove();
     target.preview = undefined;
     const draft = drafts.get(target.name);
-    target.body?.toggleAttribute("hidden", draft !== undefined || target.liveChanged);
+    target.body?.setAttribute("hidden", "");
     target.host.toggleAttribute("data-wiki-draft", draft !== undefined || versionDrafts.has(target.name));
     target.host.toggleAttribute("data-wiki-empty", !(draft ?? target.original));
     updateConfirmation(target);
     const visible = draft ?? target.original;
-    if ((draft !== undefined || target.liveChanged) && visible) {
+    if (visible) {
       const preview = document.createElement("div");
       preview.className = target.name === null ? "my-4" : "px-3 py-3 [&>:first-child]:mt-0";
       renderDetails(preview, target, visible);
@@ -821,10 +812,8 @@ export function openWikiEditor(
     active?.close(); active = undefined;
     if (discard) {
       drafts.clear(); versionDrafts.clear();
-      for (const target of targets.values()) paint(target);
-      paintSummaries();
     }
-    const keepPreview = discard || completedSource !== undefined;
+    const keepPreview = completedSource !== undefined;
     updateActions(); disposed = true;
     dialogController?.destroy(); dialog?.remove();
     dialogController = undefined; dialog = undefined;
