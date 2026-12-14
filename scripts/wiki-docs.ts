@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { minify } from "html-minifier-terser";
 import { KINDS, type Members, type Meta } from "../src/types.ts";
 import { parameters, returnProperty } from "../src/jmap.ts";
 import type { DeclarationDocumentation, MemberDocumentation } from "../src/documentation.ts";
@@ -10,6 +11,13 @@ export { wikiPageTitle };
 
 const MAX_PAGE_BYTES = 64 * 1024;
 const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
+
+// Minify each sanitised wiki fragment before it is reused across pages.
+const minifyWikiHtml = (html: string) => minify(html, {
+  collapseWhitespace: true,
+  removeComments: true,
+  ignoreCustomFragments: [/<math\b[^>]*>[\s\S]*?<\/math>/],
+});
 
 export async function loadWikiDescriptions(
   meta: Meta,
@@ -180,6 +188,25 @@ export async function loadWikiDescriptions(
       }
     }
     if (docs.size) memberDocs.set(target.path, docs);
+  }
+  for (const docs of [packageDocs, typeDocs]) {
+    for (const doc of docs.values()) {
+      const sameSummary = doc.html === doc.summary;
+      doc.html = await minifyWikiHtml(doc.html);
+      doc.summary = sameSummary ? doc.html : await minifyWikiHtml(doc.summary);
+    }
+  }
+  for (const docs of memberDocs.values()) {
+    for (const doc of docs.values()) {
+      doc.summary = await minifyWikiHtml(doc.summary);
+      if (doc.detail !== undefined) doc.detail = await minifyWikiHtml(doc.detail);
+      if (doc.returns !== undefined) doc.returns = await minifyWikiHtml(doc.returns);
+      if (doc.params) {
+        for (const [name, html] of doc.params) {
+          doc.params.set(name, await minifyWikiHtml(html));
+        }
+      }
+    }
   }
   console.log(`Loaded ${packageDocs.size} package descriptions.`);
   console.log(`Loaded ${[...typeDocs.values()].filter((doc) => doc.html).length} class, struct and enum descriptions.`);
