@@ -18,8 +18,8 @@
   "nodeModulesDir": "auto",
   "imports": {
     "@docsearch/css": "npm:@docsearch/css@^5",
-    "@docsearch/js": "npm:@docsearch/js@^5",
-    "@docsearch/js/docsearch": "npm:@docsearch/js@^5/docsearch",
+    "@docsearch/js": "npm:@docsearch/js@^5.2.0",
+    "@docsearch/js/docsearch": "npm:@docsearch/js@^5.2.0/docsearch",
     "hash-wasm": "npm:hash-wasm@^4.13.0",
     "html-minifier-terser": "npm:html-minifier-terser@^7.2.0",
     "markdown-it": "npm:markdown-it@^15.0.3",
@@ -42,7 +42,7 @@
     "@tailwindcss/typography": "npm:@tailwindcss/typography@^0.5.20",
     "@tailwindcss/vite": "npm:@tailwindcss/vite@^4.3.5",
     "tailwindcss": "npm:tailwindcss@^4.3.5",
-    "vite": "npm:vite@^8.4.1"
+    "vite": "npm:vite@^8.4.2"
   },
   "compilerOptions": {
     "lib": ["dom", "dom.iterable", "deno.ns"],
