@@ -1,12 +1,23 @@
-import { DUMP, formatChanges, HISTORY, readHistory, VERSION } from "./changes.ts";
+import {
+  DUMP,
+  formatChanges,
+  HISTORY,
+  readHistory,
+  VERSION,
+} from "./changes.ts";
 import { insertChange, requireCurrent, validVersion } from "../src/changes.ts";
 import { diffModels } from "./diff.ts";
 import { parseDump } from "./parse.ts";
 
 const [incoming, to, build, option] = Deno.args;
 const force = option === "--force";
-if (!(Deno.args.length === 3 || (Deno.args.length === 4 && force)) || !validVersion(to) || !/^\d+$/.test(build)) {
-  throw new Error("Usage: deno task update <new-jmap> <version> <steam-build-id> [--force]");
+if (
+  !(Deno.args.length === 3 || (Deno.args.length === 4 && force)) ||
+  !validVersion(to) || !/^\d+$/.test(build)
+) {
+  throw new Error(
+    "Usage: deno task update <new-jmap> <version> <steam-build-id> [--force]",
+  );
 }
 
 // A Steam build is published at most once unless explicitly forced or missing.
@@ -33,7 +44,10 @@ if (to !== from) {
   const old = await parseDump(DUMP);
   const next = await parseDump(incoming);
   const change = diffModels(old, next, from, to);
-  await Deno.writeTextFile(HISTORY, formatChanges(insertChange(history, change)));
+  await Deno.writeTextFile(
+    HISTORY,
+    formatChanges(insertChange(history, change)),
+  );
   await Deno.writeTextFile(VERSION, `${to}\n`);
 }
 

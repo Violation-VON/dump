@@ -20,7 +20,14 @@ export function createCrepe(root: HTMLElement, value: string, text: string) {
       [Crepe.Feature.Latex]: { katexOptions: MATH_OPTIONS },
       [Crepe.Feature.Placeholder]: { mode: "doc", text },
       [Crepe.Feature.BlockEdit]: {
-        textGroup: { h1: null, h2: null, h3: null, h4: null, h5: null, h6: null },
+        textGroup: {
+          h1: null,
+          h2: null,
+          h3: null,
+          h4: null,
+          h5: null,
+          h6: null,
+        },
         blockHandle: { getOffset: () => 2 },
         advancedGroup: { image: null },
         listGroup: { taskList: null },

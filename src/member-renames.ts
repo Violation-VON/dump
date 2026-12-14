@@ -33,8 +33,13 @@ function distance(a: string, b: string): number {
   for (let i = 0; i < a.length; i++) {
     const next = [i + 1];
     for (let j = 0; j < b.length; j++) {
-      next.push(Math.min(next[j] + 1, previous[j + 1] + 1,
-        previous[j] + Number(a[i] !== b[j])));
+      next.push(
+        Math.min(
+          next[j] + 1,
+          previous[j + 1] + 1,
+          previous[j] + Number(a[i] !== b[j]),
+        ),
+      );
     }
     previous = next;
   }
@@ -61,7 +66,10 @@ interface Match {
 // Match only reciprocal, unique best candidates in the same declaration
 // category and owner. Ambiguous pairs remain independent additions/removals.
 export function detectRenames(members: MemberChange[]): DisplayMember[] {
-  const groups = new Map<string, { removed: MemberChange[]; added: MemberChange[] }>();
+  const groups = new Map<
+    string,
+    { removed: MemberChange[]; added: MemberChange[] }
+  >();
   for (const member of members) {
     if ((member.before === null) === (member.after === null)) continue;
     const signature = shape(member);
@@ -74,8 +82,9 @@ export function detectRenames(members: MemberChange[]): DisplayMember[] {
   const matches = new Map<MemberChange, Match>();
   function offer(a: MemberChange, b: MemberChange, score: number) {
     const best = matches.get(a);
-    if (!best || score < best.score) matches.set(a, { member: b, score, ambiguous: false });
-    else if (score === best.score) best.ambiguous = true;
+    if (!best || score < best.score) {
+      matches.set(a, { member: b, score, ambiguous: false });
+    } else if (score === best.score) best.ambiguous = true;
   }
   for (const { removed, added } of groups.values()) {
     for (const a of removed) {
@@ -96,7 +105,11 @@ export function detectRenames(members: MemberChange[]): DisplayMember[] {
     const reverse = matches.get(match.member);
     if (!reverse || reverse.ambiguous || reverse.member !== member) continue;
     paired.add(member);
-    replacements.set(match.member, { ...match.member, before: member.before, oldName: member.name });
+    replacements.set(match.member, {
+      ...match.member,
+      before: member.before,
+      oldName: member.name,
+    });
   }
   return members.filter((member) => !paired.has(member))
     .map((member) => replacements.get(member) ?? member);

@@ -13,11 +13,13 @@ export const OUTLINE_BUTTON =
 const GHOST_BASE =
   `${BUTTON_BASE} border-transparent text-ink-700 not-disabled:hover:bg-steel-200 disabled:text-ink-700/50 dark:text-white dark:not-disabled:hover:bg-white/5 dark:disabled:text-white/50`;
 
-export const GHOST_BUTTON = `${GHOST_BASE} px-2.5 py-2 outline-azure-700 dark:outline-azure-300`;
+export const GHOST_BUTTON =
+  `${GHOST_BASE} px-2.5 py-2 outline-azure-700 dark:outline-azure-300`;
 
 const GHOST_ICON_BASE = `${GHOST_BASE} justify-center p-2`;
 
-export const GHOST_ICON_BUTTON = `${GHOST_ICON_BASE} outline-azure-700 dark:outline-azure-300`;
+export const GHOST_ICON_BUTTON =
+  `${GHOST_ICON_BASE} outline-azure-700 dark:outline-azure-300`;
 
 export const ICON_GHOST_BUTTON = `${GHOST_ICON_BASE} outline-lime-500`;
 

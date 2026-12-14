@@ -1,4 +1,11 @@
-import { type ChangeSet, type History, insertChange, totals, validatePair, versionsOf } from "../src/changes.ts";
+import {
+  type ChangeSet,
+  type History,
+  insertChange,
+  totals,
+  validatePair,
+  versionsOf,
+} from "../src/changes.ts";
 import { diffModels } from "./diff.ts";
 import { parseDump } from "./parse.ts";
 
@@ -26,7 +33,9 @@ export async function compareDumps(
   console.log(`Comparing ${from} → ${to}`);
   const oldModel = await parseDump(oldDump);
   if (!oldModel.types.length) {
-    throw new Error(`No types found in ${oldDump}. Is the Git LFS dump available?`);
+    throw new Error(
+      `No types found in ${oldDump}. Is the Git LFS dump available?`,
+    );
   }
   const newModel = await parseDump(newDump);
   if (!newModel.types.length) {
@@ -64,5 +73,7 @@ if (import.meta.main) {
       if (!(error instanceof Deno.errors.NotFound)) throw error;
     });
   }
-  console.log(`Updated ${HISTORY}. The source dumps and VERSION were not changed.`);
+  console.log(
+    `Updated ${HISTORY}. The source dumps and VERSION were not changed.`,
+  );
 }

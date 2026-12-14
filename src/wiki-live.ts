@@ -5,7 +5,10 @@ const MAX_PAGE_BYTES = 64 * 1024;
 
 // A fresh request for each edit session. Never edit stale documentation
 // if GitHub is unreachable or returns an unexpected response.
-export async function fetchWikiPage(target: WikiEditTarget, signal?: AbortSignal): Promise<WikiEditData> {
+export async function fetchWikiPage(
+  target: WikiEditTarget,
+  signal?: AbortSignal,
+): Promise<WikiEditData> {
   const url = new URL(`${encodeURIComponent(target.title)}.md`, RAW_WIKI);
   url.searchParams.set("_", String(Date.now()));
   const timeout = AbortSignal.timeout(15_000);
@@ -15,14 +18,20 @@ export async function fetchWikiPage(target: WikiEditTarget, signal?: AbortSignal
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   }).catch((error) => {
     if (signal?.aborted) throw error;
-    throw new Error("Could not load the latest documentation from GitHub. Try again.");
+    throw new Error(
+      "Could not load the latest documentation from GitHub. Try again.",
+    );
   });
   if (response.status === 404) return { ...target, source: "", exists: false };
   if (!response.ok) {
-    throw new Error(`Could not load the latest documentation from GitHub (${response.status}). Try again.`);
+    throw new Error(
+      `Could not load the latest documentation from GitHub (${response.status}). Try again.`,
+    );
   }
   const reader = response.body?.getReader();
-  if (!reader) throw new Error("GitHub returned no documentation content. Try again.");
+  if (!reader) {
+    throw new Error("GitHub returned no documentation content. Try again.");
+  }
   const decoder = new TextDecoder("utf-8", { fatal: true });
   let source = "", bytes = 0;
   try {
@@ -30,7 +39,11 @@ export async function fetchWikiPage(target: WikiEditTarget, signal?: AbortSignal
       const { done, value } = await reader.read();
       if (done) break;
       bytes += value.byteLength;
-      if (bytes > MAX_PAGE_BYTES) throw new Error("The wiki page exceeds 64 KiB. Edit it directly on GitHub.");
+      if (bytes > MAX_PAGE_BYTES) {
+        throw new Error(
+          "The wiki page exceeds 64 KiB. Edit it directly on GitHub.",
+        );
+      }
       source += decoder.decode(value, { stream: true });
     }
     source += decoder.decode();
@@ -46,7 +59,8 @@ export async function fetchWikiPage(target: WikiEditTarget, signal?: AbortSignal
 // Keep the same icon footprint as the edit pencil so loading never moves text.
 export function wikiSpinner(): SVGSVGElement {
   const template = document.createElement("template");
-  template.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" viewBox="-8 -8 16 16" width="16" height="16" class="size-4 shrink-0" aria-hidden="true">
+  template.innerHTML =
+    `<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" viewBox="-8 -8 16 16" width="16" height="16" class="size-4 shrink-0" aria-hidden="true">
     <circle r="7" stroke-opacity=".15" />
     <circle r="7" stroke-linecap="round" pathLength="36">
       <animateTransform attributeName="transform" dur="1.2s" from="0" repeatCount="indefinite" to="360" type="rotate" />

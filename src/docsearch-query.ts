@@ -18,7 +18,8 @@ type ResolveName = (name: string) => Promise<readonly string[]>;
 const tokenPattern = /(?:[^\s"']+|"[^"]*"|'[^']*')+/g;
 const relationPattern = /^([a-z]+):(?:"([\w./-]+)"|'([\w./-]+)'|([\w./-]+))$/i;
 
-const filter = (attribute: string, value: string) => `${attribute}:${JSON.stringify(value)}`;
+const filter = (attribute: string, value: string) =>
+  `${attribute}:${JSON.stringify(value)}`;
 
 function alternatives(filters: string[]) {
   const values = [...new Set(filters)];
@@ -26,7 +27,9 @@ function alternatives(filters: string[]) {
 }
 
 async function resolveValues(name: string, resolve: ResolveName) {
-  return name.startsWith("/") ? [name] : [...new Set([name, ...await resolve(name)])];
+  return name.startsWith("/")
+    ? [name]
+    : [...new Set([name, ...await resolve(name)])];
 }
 
 export async function relationshipQuery(
@@ -46,11 +49,22 @@ export async function relationshipQuery(
     const name = match[2] ?? match[3] ?? match[4];
     if (key === "is") {
       const kind = name.toLowerCase();
-      clauses.push(filter("kind", kind === "property" ? "field" : kind === "function" ? "method" : kind));
+      clauses.push(
+        filter(
+          "kind",
+          kind === "property" ? "field" : kind === "function" ? "method" : kind,
+        ),
+      );
     } else if (key === "name") {
       clauses.push(filter("name", name));
     } else if (key === "pkg" || key === "package") {
-      clauses.push(alternatives((await resolveValues(name, resolvePackage)).map((value) => filter("package", value))));
+      clauses.push(
+        alternatives(
+          (await resolveValues(name, resolvePackage)).map((value) =>
+            filter("package", value)
+          ),
+        ),
+      );
     } else if (key === "in") {
       const [owners, packages] = await Promise.all([
         resolveValues(name, resolveType),
@@ -61,13 +75,22 @@ export async function relationshipQuery(
         ...packages.map((value) => filter("package", value)),
       ]));
     } else if (Object.hasOwn(relationships, key)) {
-      const attribute: Relation = relationships[key as keyof typeof relationships];
-      clauses.push(alternatives((await resolveValues(name, resolveType)).map((value) => filter(attribute, value))));
+      const attribute: Relation =
+        relationships[key as keyof typeof relationships];
+      clauses.push(
+        alternatives(
+          (await resolveValues(name, resolveType)).map((value) =>
+            filter(attribute, value)
+          ),
+        ),
+      );
     } else {
       terms.push(token);
     }
   }
-  return clauses.length ? { query: terms.join(" "), filters: clauses.join(" AND ") } : null;
+  return clauses.length
+    ? { query: terms.join(" "), filters: clauses.join(" AND ") }
+    : null;
 }
 
 // A short name can refer to several types in different packages. Resolve all
@@ -80,12 +103,17 @@ export function typeLookup(paths: readonly string[]) {
     if (matches) matches.push(path);
     else names.set(name, [path]);
   }
-  return (name: string): readonly string[] => names.get(name.toLowerCase()) ?? [];
+  return (name: string): readonly string[] =>
+    names.get(name.toLowerCase()) ?? [];
 }
 
 // Packages are already encoded in the qualified type paths in the catalogue.
 export function packageLookup(paths: readonly string[]) {
-  const packages = new Set(paths.filter((path) => path.includes(".")).map((path) => path.slice(0, path.lastIndexOf("."))));
+  const packages = new Set(
+    paths.filter((path) => path.includes(".")).map((path) =>
+      path.slice(0, path.lastIndexOf("."))
+    ),
+  );
   const names = new Map<string, string[]>();
   for (const path of packages) {
     const name = path.slice(path.lastIndexOf("/") + 1).toLowerCase();
@@ -93,5 +121,6 @@ export function packageLookup(paths: readonly string[]) {
     if (matches) matches.push(path);
     else names.set(name, [path]);
   }
-  return (name: string): readonly string[] => names.get(name.toLowerCase()) ?? [];
+  return (name: string): readonly string[] =>
+    names.get(name.toLowerCase()) ?? [];
 }

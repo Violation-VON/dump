@@ -1,7 +1,11 @@
 import docsearch from "@docsearch/js/docsearch";
 import "@docsearch/css";
 import { installSearchCompletions } from "./search-completions.ts";
-import { packageLookup, relationshipQuery, typeLookup } from "./docsearch-query.ts";
+import {
+  packageLookup,
+  relationshipQuery,
+  typeLookup,
+} from "./docsearch-query.ts";
 
 const theme = matchMedia("(prefers-color-scheme: dark)");
 function syncTheme() {
@@ -12,11 +16,13 @@ theme.addEventListener("change", syncTheme);
 
 // Reuse the generated type catalogue.
 // Fetch it lazily, only when a filter uses a short type or package name.
-let lookup: Promise<{
-  paths: readonly string[];
-  type: ReturnType<typeof typeLookup>;
-  package: ReturnType<typeof packageLookup>;
-}> | undefined;
+let lookup:
+  | Promise<{
+    paths: readonly string[];
+    type: ReturnType<typeof typeLookup>;
+    package: ReturnType<typeof packageLookup>;
+  }>
+  | undefined;
 function getLookup() {
   lookup ??= (async () => {
     const url = document.body.dataset.searchUrl;
@@ -69,7 +75,10 @@ function showRelationshipHints() {
 
   for (
     const [operator, description] of [
-      ["is", "Declaration kind (class, struct, enum, method, field, value, package)"],
+      [
+        "is",
+        "Declaration kind (class, struct, enum, method, field, value, package)",
+      ],
       ["name", "Exact declaration name"],
       ["pkg", "Declarations in a package"],
       ["in", "Direct members of a type or declarations in a package"],

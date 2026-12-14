@@ -2,14 +2,28 @@ import { join } from "node:path";
 import { xxhash128 } from "hash-wasm";
 import Mustache from "mustache";
 import { type Page, Renderer } from "../src/render.ts";
-import { type ChangelogData, type History, composeChanges, requireCurrent } from "../src/changes.ts";
+import {
+  type ChangelogData,
+  composeChanges,
+  type History,
+  requireCurrent,
+} from "../src/changes.ts";
 import { changesPage } from "../src/render-changes.ts";
 import { esc, pkgUrl, typeUrl } from "../src/shared.ts";
 import { OUTLINE_BUTTON } from "../src/reference-style.ts";
-import { KINDS, type Members, type Meta, type SearchIndex } from "../src/types.ts";
+import {
+  KINDS,
+  type Members,
+  type Meta,
+  type SearchIndex,
+} from "../src/types.ts";
 import { loadWikiDescriptions, wikiPageTitle } from "./wiki-docs.ts";
 import type { WikiEditTarget } from "../src/wiki-edit-source.ts";
-import { embedSymbolPreviews, previewDetails, type SearchPreviewIndex } from "../src/symbol-previews.ts";
+import {
+  embedSymbolPreviews,
+  previewDetails,
+  type SearchPreviewIndex,
+} from "../src/symbol-previews.ts";
 import { write as writeFile } from "./write.ts";
 
 const DATA = "src/data";
@@ -54,7 +68,8 @@ if (history.changes.length) {
   composeChanges(history, versions[0], versions.at(-1)!);
 }
 
-const { packageDocs, typeDocs, memberDocs, symbolPreviews } = await loadWikiDescriptions(meta, members, versions);
+const { packageDocs, typeDocs, memberDocs, symbolPreviews } =
+  await loadWikiDescriptions(meta, members, versions);
 const previews = new Map(symbolPreviews);
 
 const site = new Renderer(
@@ -72,27 +87,42 @@ const currentParents = Object.fromEntries(site.types.flatMap((type) => {
   const parent = site.types[type.sup];
   return parent ? [[type.path, parent.path]] : [];
 }));
-const currentKinds = Object.fromEntries(site.types.map((type) => [type.path, KINDS[type.kind].name]));
+const currentKinds = Object.fromEntries(
+  site.types.map((type) => [type.path, KINDS[type.kind].name]),
+);
 const historyData: ChangelogData = {
   history,
   currentVersion: stamp.version,
   currentPaths: [...current].sort(),
   currentParents,
   currentKinds,
-  typePreviews: Object.fromEntries([...previews].filter(([href]) => !href.includes("#"))),
+  typePreviews: Object.fromEntries(
+    [...previews].filter(([href]) => !href.includes("#")),
+  ),
 };
 const historyJson = JSON.stringify(historyData);
 const historyUrl = `assets/changelog-${await assetHash(historyJson)}.json`;
 
 // Search results are generated in the browser; enrich the existing index with
 // parallel preview arrays instead of requesting additional assets on hover.
-const search: SearchIndex = JSON.parse(await Deno.readTextFile(`${DATA}/search.json`));
+const search: SearchIndex = JSON.parse(
+  await Deno.readTextFile(`${DATA}/search.json`),
+);
 const searchData: SearchPreviewIndex = {
   ...search,
   wikiVersions: versions,
-  typePreviews: search.t.map((path) => previewDetails(previews.get(typeUrl(path)))),
+  typePreviews: search.t.map((path) =>
+    previewDetails(previews.get(typeUrl(path)))
+  ),
   memberPreviews: search.n.map((name, i) =>
-    previewDetails(previews.get(typeUrl(search.t[search.o[i]], search.k[i] === "m" ? `${name}()` : name)))
+    previewDetails(
+      previews.get(
+        typeUrl(
+          search.t[search.o[i]],
+          search.k[i] === "m" ? `${name}()` : name,
+        ),
+      ),
+    )
   ),
 };
 const searchJson = JSON.stringify(searchData);
@@ -108,8 +138,13 @@ function editable(page: Page, title: string, pkg: string, path?: string): Page {
   const marker = "<!--wiki-edit-->";
   const data: WikiEditTarget = { title, package: pkg, path };
   const json = JSON.stringify(data).replaceAll("<", "\\u003c");
-  const button = `<button type="button" data-wiki-edit class="${OUTLINE_BUTTON} ms-auto" aria-label="Edit documentation"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg><span>Edit</span></button>`;
-  return { ...page, main: page.main.replace(marker, button) + `<script type="application/json" data-wiki-edit-data>${json}</script>` };
+  const button =
+    `<button type="button" data-wiki-edit class="${OUTLINE_BUTTON} ms-auto" aria-label="Edit documentation"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg><span>Edit</span></button>`;
+  return {
+    ...page,
+    main: page.main.replace(marker, button) +
+      `<script type="application/json" data-wiki-edit-data>${json}</script>`,
+  };
 }
 
 function* pages(): Generator<Entry> {
@@ -118,18 +153,34 @@ function* pages(): Generator<Entry> {
   yield {
     file: "changes.html",
     url: "changes",
-    page: changesPage(history, NAME, stamp.version, current, historyUrl, currentParents, currentKinds),
+    page: changesPage(
+      history,
+      NAME,
+      stamp.version,
+      current,
+      historyUrl,
+      currentParents,
+      currentKinds,
+    ),
   };
   for (let i = 0; i < site.packages.length; i++) {
     const pkg = site.packages[i];
     const url = pkgUrl(pkg);
-    yield { file: `${decodeURIComponent(url)}.html`, url, page: editable(site.pkg(i), wikiPageTitle("Package", pkg), pkg) };
+    yield {
+      file: `${decodeURIComponent(url)}.html`,
+      url,
+      page: editable(site.pkg(i), wikiPageTitle("Package", pkg), pkg),
+    };
   }
   for (const c of site.types) {
     const url = typeUrl(c.path);
     const kind = KINDS[c.kind].name;
     const title = wikiPageTitle(kind[0].toUpperCase() + kind.slice(1), c.path);
-    yield { file: `${decodeURIComponent(url)}.html`, url, page: editable(site.type(c), title, site.packages[c.pk], c.path) };
+    yield {
+      file: `${decodeURIComponent(url)}.html`,
+      url,
+      page: editable(site.type(c), title, site.packages[c.pk], c.path),
+    };
   }
 }
 

@@ -38,7 +38,11 @@ export interface Members {
   functions: JMapFunction[];
   names?: [string, string][];
 }
-export enum Kind { Class, Struct, Enum }
+export enum Kind {
+  Class,
+  Struct,
+  Enum,
+}
 export const KINDS = [
   { name: "class", letter: "C" },
   { name: "struct", letter: "S" },

@@ -47,7 +47,9 @@ export function validatePair(from: string, to: string) {
   }
 }
 
-export function memberKey(member: Pick<MemberChange, "category" | "name">): string {
+export function memberKey(
+  member: Pick<MemberChange, "category" | "name">,
+): string {
   return JSON.stringify([member.category, member.name]);
 }
 
@@ -71,7 +73,9 @@ export function versionsOf(history: History): string[] {
       seen.add(change.from);
     }
     if (versions.at(-1) !== change.from || seen.has(change.to)) {
-      throw new Error(`Disconnected or repeated transition: ${change.from} → ${change.to}`);
+      throw new Error(
+        `Disconnected or repeated transition: ${change.from} → ${change.to}`,
+      );
     }
     if (!Array.isArray(change.types)) throw new Error("Invalid type changes.");
     versions.push(change.to);
@@ -89,7 +93,9 @@ export function insertChange(history: History, change: ChangeSet): History {
   } else if (versions[0] === change.to) {
     changes = [change, ...history.changes];
   } else {
-    throw new Error("Comparison must extend the existing history at either end.");
+    throw new Error(
+      "Comparison must extend the existing history at either end.",
+    );
   }
   const next: History = { schema: 1, changes };
   versionsOf(next);
@@ -101,14 +107,23 @@ export function insertChange(history: History, change: ChangeSet): History {
 
 export function requireCurrent(history: History, current: string) {
   const versions = versionsOf(history);
-  if (!validVersion(current)) throw new Error(`Invalid current version: ${current}`);
+  if (!validVersion(current)) {
+    throw new Error(`Invalid current version: ${current}`);
+  }
   if (versions.length && versions.at(-1) !== current) {
-    throw new Error(`History ends at ${versions.at(-1)}, but VERSION is ${current}. Backfill missing transitions first.`);
+    throw new Error(
+      `History ends at ${
+        versions.at(-1)
+      }, but VERSION is ${current}. Backfill missing transitions first.`,
+    );
   }
   return versions.length ? versions : [current];
 }
 
-export function defaultComparison(history: History, current: string): [string, string] {
+export function defaultComparison(
+  history: History,
+  current: string,
+): [string, string] {
   const versions = requireCurrent(history, current);
   return [versions.at(-2) ?? current, current];
 }
@@ -119,29 +134,53 @@ interface AccumulatedType {
   members: Map<string, MemberChange>;
 }
 
-export function composeChanges(history: History, from: string, to: string): ChangeSet {
+export function composeChanges(
+  history: History,
+  from: string,
+  to: string,
+): ChangeSet {
   const versions = versionsOf(history);
   const start = versions.indexOf(from);
   const end = versions.indexOf(to);
   if (start < 0 || end < 0) throw new Error("Unknown comparison version.");
   const reverse = start > end;
   const accumulated = new Map<string, AccumulatedType>();
-  for (const change of history.changes.slice(Math.min(start, end), Math.max(start, end))) {
+  for (
+    const change of history.changes.slice(
+      Math.min(start, end),
+      Math.max(start, end),
+    )
+  ) {
     for (const type of change.types) {
       let record = accumulated.get(type.path);
       if (!record) {
-        record = { before: type.before, after: type.before, members: new Map() };
+        record = {
+          before: type.before,
+          after: type.before,
+          members: new Map(),
+        };
         accumulated.set(type.path, record);
       }
       if (record.after !== type.before) {
-        throw new Error(`Inconsistent type history: ${type.path} in ${change.from}`);
+        throw new Error(
+          `Inconsistent type history: ${type.path} in ${change.from}`,
+        );
       }
       record.after = type.after;
       for (const member of type.members) {
         const key = memberKey(member);
         const previous = record.members.get(key);
-        if (previous && !sameMember({ ...member, before: previous.after, after: member.before })) {
-          throw new Error(`Inconsistent member history: ${type.path}:${member.name} in ${change.from}`);
+        if (
+          previous &&
+          !sameMember({
+            ...member,
+            before: previous.after,
+            after: member.before,
+          })
+        ) {
+          throw new Error(
+            `Inconsistent member history: ${type.path}:${member.name} in ${change.from}`,
+          );
         }
         if (previous) previous.after = member.after;
         else record.members.set(key, { ...member });
@@ -149,29 +188,43 @@ export function composeChanges(history: History, from: string, to: string): Chan
     }
   }
   const types: TypeChange[] = [];
-  for (const [path, record] of [...accumulated].sort(([a], [b]) => compareKeys(a, b))) {
+  for (
+    const [path, record] of [...accumulated].sort(([a], [b]) =>
+      compareKeys(a, b)
+    )
+  ) {
     const before = reverse ? record.after : record.before;
     const after = reverse ? record.before : record.after;
     if (before === null && after === null) continue;
     const members = [...record.members.entries()]
       .sort(([a], [b]) => compareKeys(a, b))
-      .map(([, member]) => reverse
-        ? { ...member, before: member.after, after: member.before }
-        : member)
+      .map(([, member]) =>
+        reverse
+          ? { ...member, before: member.after, after: member.before }
+          : member
+      )
       .filter((member) => !sameMember(member));
-    if (before !== after || members.length) types.push({ path, before, after, members });
+    if (before !== after || members.length) {
+      types.push({ path, before, after, members });
+    }
   }
   return { from, to, types };
 }
 
 export function status(change: { before: unknown; after: unknown }) {
-  return change.before === null ? "Added" : change.after === null ? "Removed" : "Modified";
+  return change.before === null
+    ? "Added"
+    : change.after === null
+    ? "Removed"
+    : "Modified";
 }
 
 export function totals(change: ChangeSet) {
   const counts = { Added: 0, Removed: 0, Modified: 0 };
   for (const type of change.types) {
-    if (type.before !== type.after || type.members.some((m) => !sameMember(m))) counts[status(type)]++;
+    if (
+      type.before !== type.after || type.members.some((m) => !sameMember(m))
+    ) counts[status(type)]++;
   }
   return counts;
 }

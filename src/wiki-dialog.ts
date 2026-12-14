@@ -10,7 +10,8 @@ export const WIKI_DIALOG = [
   "[&_[hidden]]:hidden!",
 ].join(" ");
 
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value));
 interface Swipe {
   id: number;
   x: number;
@@ -27,7 +28,10 @@ export interface WikiDialogController {
   destroy(): void;
 }
 
-export function openWikiDialog(dialog: HTMLDialogElement, onClose: () => void): WikiDialogController {
+export function openWikiDialog(
+  dialog: HTMLDialogElement,
+  onClose: () => void,
+): WikiDialogController {
   const mobile = matchMedia("(width < 48rem)");
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const scroll = dialog.querySelector<HTMLElement>("[data-dialog-scroll]")!;
@@ -55,16 +59,22 @@ export function openWikiDialog(dialog: HTMLDialogElement, onClose: () => void): 
   function paint(state: Swipe, y: number, time: number) {
     if (y !== state.samples.at(-1)?.y) {
       state.samples.push({ y, time });
-      while (state.samples.length > 2 && state.samples[1].time < time - 100) state.samples.shift();
+      while (state.samples.length > 2 && state.samples[1].time < time - 100) {
+        state.samples.shift();
+      }
     }
     state.offset = clamp(state.startOffset + y - state.y, 0, state.height);
     dialog.style.setProperty("--wiki-drawer-y", `${state.offset}px`);
-    dialog.style.setProperty("--wiki-progress", String(1 - state.offset / state.height));
+    dialog.style.setProperty(
+      "--wiki-progress",
+      String(1 - state.offset / state.height),
+    );
   }
   function velocityOf(state: Swipe, time: number) {
     const last = state.samples.at(-1)!;
     if (time - last.time > 80) return 0;
-    const first = state.samples.find((sample) => last.time - sample.time <= 90) ?? last;
+    const first =
+      state.samples.find((sample) => last.time - sample.time <= 90) ?? last;
     const elapsed = last.time - first.time;
     return elapsed > 0 ? clamp((last.y - first.y) / elapsed, -2.5, 2.5) : 0;
   }
@@ -80,11 +90,22 @@ export function openWikiDialog(dialog: HTMLDialogElement, onClose: () => void): 
     if (state?.active && mobile.matches) {
       const remaining = Math.abs((dismiss ? state.height : 0) - state.offset);
       const toward = velocity * (dismiss ? 1 : -1);
-      duration = Math.round(clamp(120 + 220 * remaining / state.height - 45 * Math.max(0, toward), 120, 340));
+      duration = Math.round(
+        clamp(
+          120 + 220 * remaining / state.height - 45 * Math.max(0, toward),
+          120,
+          340,
+        ),
+      );
       const slope = toward > 0 && remaining > 0
         ? clamp(0.2 * toward * duration / remaining, 0, 1)
-        : toward < 0 ? 0 : 0.45;
-      dialog.style.setProperty("--wiki-ease", `cubic-bezier(0.2, ${slope}, 0.2, 1)`);
+        : toward < 0
+        ? 0
+        : 0.45;
+      dialog.style.setProperty(
+        "--wiki-ease",
+        `cubic-bezier(0.2, ${slope}, 0.2, 1)`,
+      );
       suppressClickUntil = performance.now() + 400;
     }
     dialog.style.setProperty("--wiki-duration", `${duration}ms`);
@@ -106,7 +127,9 @@ export function openWikiDialog(dialog: HTMLDialogElement, onClose: () => void): 
       }, duration + 32);
     }
   }
-  function close() { settle(true); }
+  function close() {
+    settle(true);
+  }
   function cancelSwipe() {
     if (swipe?.active) settle(false);
     else clearSwipe();
@@ -154,29 +177,53 @@ export function openWikiDialog(dialog: HTMLDialogElement, onClose: () => void): 
   // non-interactive surface at the top of the scroll region. Preserve normal
   // scrolling, Markdown selection, links, and all existing action buttons.
   dialog.addEventListener("touchstart", (event) => {
-    if (swipe) { if (event.touches.length !== 1) cancelSwipe(); return; }
+    if (swipe) {
+      if (event.touches.length !== 1) cancelSwipe();
+      return;
+    }
     if (!mobile.matches || closing || event.touches.length !== 1) return;
     const target = event.target;
-    if (!(target instanceof Element) || target.closest("button, a, textarea, input, select, summary, [contenteditable=true]")) return;
+    if (
+      !(target instanceof Element) ||
+      target.closest(
+        "button, a, textarea, input, select, summary, [contenteditable=true]",
+      )
+    ) return;
     if (scroll.contains(target) && scroll.scrollTop > 0) return;
     const touch = event.changedTouches[0];
     const rect = dialog.getBoundingClientRect();
-    if (!touch || !rect.height || outsideDown || touch.clientY < rect.top || touch.clientY > rect.bottom) return;
+    if (
+      !touch || !rect.height || outsideDown || touch.clientY < rect.top ||
+      touch.clientY > rect.bottom
+    ) return;
     swipe = {
-      id: touch.identifier, x: touch.clientX, y: touch.clientY,
-      height: rect.height, startOffset: 0, offset: 0, active: false,
+      id: touch.identifier,
+      x: touch.clientX,
+      y: touch.clientY,
+      height: rect.height,
+      startOffset: 0,
+      offset: 0,
+      active: false,
       samples: [{ y: touch.clientY, time: event.timeStamp }],
     };
   }, { passive: true, signal });
   dialog.addEventListener("touchmove", (event) => {
     const state = swipe;
     if (!state || closing) return;
-    const touch = [...event.touches].find((item) => item.identifier === state.id);
-    if (!touch || event.touches.length !== 1) { cancelSwipe(); return; }
+    const touch = [...event.touches].find((item) =>
+      item.identifier === state.id
+    );
+    if (!touch || event.touches.length !== 1) {
+      cancelSwipe();
+      return;
+    }
     if (!state.active) {
       const dx = touch.clientX - state.x, dy = touch.clientY - state.y;
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
-      if (dy <= 0 || dy <= Math.abs(dx) || !event.cancelable) { clearSwipe(); return; }
+      if (dy <= 0 || dy <= Math.abs(dx) || !event.cancelable) {
+        clearSwipe();
+        return;
+      }
       // Re-grab a settling/opening drawer at its actual rendered position.
       const rect = dialog.getBoundingClientRect();
       state.height = rect.height;
@@ -191,16 +238,25 @@ export function openWikiDialog(dialog: HTMLDialogElement, onClose: () => void): 
   dialog.addEventListener("touchend", (event) => {
     const state = swipe;
     if (!state) return;
-    const touch = [...event.changedTouches].find((item) => item.identifier === state.id);
+    const touch = [...event.changedTouches].find((item) =>
+      item.identifier === state.id
+    );
     if (!touch) return;
-    if (!state.active) { clearSwipe(); return; }
+    if (!state.active) {
+      clearSwipe();
+      return;
+    }
     if (event.cancelable) event.preventDefault();
     paint(state, touch.clientY, event.timeStamp);
     const velocity = velocityOf(state, event.timeStamp);
-    const projected = state.offset + (Math.abs(touch.clientY - state.y) >= 12 ? velocity * 150 : 0);
+    const projected = state.offset +
+      (Math.abs(touch.clientY - state.y) >= 12 ? velocity * 150 : 0);
     settle(projected >= state.height * 0.35, velocity);
   }, { passive: false, signal });
-  dialog.addEventListener("touchcancel", cancelSwipe, { passive: true, signal });
+  dialog.addEventListener("touchcancel", cancelSwipe, {
+    passive: true,
+    signal,
+  });
   window.addEventListener("blur", cancelSwipe, { signal });
   mobile.addEventListener("change", cancelSwipe, { signal });
   reducedMotion.addEventListener("change", () => {

@@ -1,5 +1,11 @@
 import { sameMember } from "./declaration-equality.ts";
-import { type ChangeSet, type History, type MemberChange, memberKey, withoutOffsets } from "./changes.ts";
+import {
+  type ChangeSet,
+  type History,
+  type MemberChange,
+  memberKey,
+  withoutOffsets,
+} from "./changes.ts";
 import { isNative } from "./shared.ts";
 
 export type Transition = Pick<ChangeSet, "from" | "to">;
@@ -32,8 +38,14 @@ export class LastChanges {
         let changed = declarationChanged;
         for (const member of type.members) {
           const { before, after, category } = member;
-          if (sameMember(member) || (category === "field" &&
-            sameMember({ ...member, before: withoutOffsets(before), after: withoutOffsets(after) }))) continue;
+          if (
+            sameMember(member) || (category === "field" &&
+              sameMember({
+                ...member,
+                before: withoutOffsets(before),
+                after: withoutOffsets(after),
+              }))
+          ) continue;
           changed = true;
           if (category === "parent") declarationChanged = true;
           let map = this.members.get(type.path);
@@ -71,11 +83,16 @@ export function lastChangeUrl(
   path: string | null,
   member?: Member,
 ): string {
-  const params = new URLSearchParams({ from: transition.from, to: transition.to });
+  const params = new URLSearchParams({
+    from: transition.from,
+    to: transition.to,
+  });
   if (path !== null) params.set("path", path);
   if (path === null || !isNative(path)) params.set("change-native", "0");
   const anchor = member
-    ? member.category === "parent" ? "change-inheritance" : `${member.category}-${member.name}`
+    ? member.category === "parent"
+      ? "change-inheritance"
+      : `${member.category}-${member.name}`
     : "";
   return `changes?${params}${anchor ? `#${encodeURIComponent(anchor)}` : ""}`;
 }

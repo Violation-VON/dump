@@ -4,7 +4,12 @@ import { write } from "./write.ts";
 
 const OUT = "src/data";
 const STAMP = `${OUT}/stamp`;
-const SOURCES = ["scripts/data.ts", "scripts/parse.ts", "src/types.ts", "src/jmap.ts"];
+const SOURCES = [
+  "scripts/data.ts",
+  "scripts/parse.ts",
+  "src/types.ts",
+  "src/jmap.ts",
+];
 
 function hex(buffer: ArrayBuffer): string {
   return Array.from(

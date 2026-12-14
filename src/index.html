@@ -43,38 +43,63 @@
         max-md:transition-[translate,display,overlay] max-md:transition-discrete max-md:duration-[var(--drawer-duration,280ms)] max-md:ease-[var(--drawer-ease,cubic-bezier(0.32,0.72,0,1))] max-md:data-swiping:duration-0 max-md:data-exiting:transition-none motion-reduce:transition-none
         max-md:data-exiting:backdrop:hidden max-md:backdrop:bg-ink-950/35 max-md:backdrop:backdrop-blur-sm max-md:backdrop:[opacity:var(--drawer-progress,0)] max-md:open:backdrop:[opacity:var(--drawer-progress,1)] max-md:starting:open:backdrop:[opacity:var(--drawer-progress,0)]
         max-md:backdrop:transition-[opacity,display,overlay] max-md:backdrop:transition-discrete max-md:backdrop:duration-[var(--drawer-duration,280ms)] max-md:backdrop:ease-[var(--drawer-ease,cubic-bezier(0.32,0.72,0,1))] max-md:data-swiping:backdrop:duration-0 motion-reduce:backdrop:transition-none">
-      <div class="sidebar-brand flex shrink-0 items-center gap-2 border-b border-steel-500 px-3 py-1 text-sm/5 dark:border-ink-500">
-        <button type="button" id="menu-close" popovertarget="side" popovertargetaction="hide" aria-label="Close sidebar"
+      <div
+        class="sidebar-brand flex shrink-0 items-center gap-2 border-b border-steel-500 px-3 py-1 text-sm/5 dark:border-ink-500">
+        <button type="button" id="menu-close" popovertarget="side"
+          popovertargetaction="hide" aria-label="Close sidebar"
           class="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm border border-transparent p-1.5 hover:bg-steel-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-azure-700 dark:hover:bg-ink-600 dark:focus-visible:outline-azure-300 md:hidden">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-5">
-            <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+            class="size-5">
+            <rect width="18" height="18" x="3" y="3" rx="2" />
+            <path d="M9 3v18" />
+            <path d="m16 15-3-3 3-3" />
           </svg>
         </button>
-        <a class="min-w-0 truncate border border-transparent py-1.5 text-base/5 max-md:text-sm/5 font-bold underline decoration-current/50 decoration-dotted hover:decoration-current hover:decoration-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-azure-700 dark:focus-visible:outline-azure-300" href=".">{{ name }}</a>
+        <a
+          class="min-w-0 truncate border border-transparent py-1.5 text-base/5 max-md:text-sm/5 font-bold underline decoration-current/50 decoration-dotted hover:decoration-current hover:decoration-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-azure-700 dark:focus-visible:outline-azure-300"
+          href=".">{{ name }}</a>
       </div>
-      <div id="sidebar-version" class="empty:hidden px-3 py-2 text-sm border-b border-steel-500 dark:border-ink-500 md:hidden"></div>
-      <div id="sidebar-context" class="min-h-0 flex-1 space-y-3 overflow-y-auto p-3"></div>
-      <section class="flex min-h-0 max-h-[40%] shrink-0 flex-col border-t border-steel-500 p-3 dark:border-ink-500" aria-labelledby="sidebar-pins-heading">
-        <h2 id="sidebar-pins-heading" class="mb-1.5 text-sm font-bold">Pinned</h2>
-        <div id="sidebar-pins" tabindex="-1" data-symbol-preview-scope class="min-h-0 overflow-y-auto"></div>
+      <div id="sidebar-version"
+        class="empty:hidden px-3 py-2 text-sm border-b border-steel-500 dark:border-ink-500 md:hidden"></div>
+      <div id="sidebar-context"
+        class="min-h-0 flex-1 space-y-3 overflow-y-auto p-3"></div>
+      <section
+        class="flex min-h-0 max-h-[40%] shrink-0 flex-col border-t border-steel-500 p-3 dark:border-ink-500"
+        aria-labelledby="sidebar-pins-heading">
+        <h2 id="sidebar-pins-heading"
+          class="mb-1.5 text-sm font-bold">Pinned</h2>
+        <div id="sidebar-pins" tabindex="-1" data-symbol-preview-scope
+          class="min-h-0 overflow-y-auto"></div>
       </section>
     </aside>
     <div id="workspace" class="flex min-h-0 min-w-0 flex-1 flex-col">
-      <header class="workspace-bar flex shrink-0 items-center gap-2 border-b border-steel-500 px-3 py-1 text-sm/5 dark:border-ink-500 bg-steel-100 dark:bg-ink-800 max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)_auto] max-md:pt-[calc(var(--spacing)+env(safe-area-inset-top))]">
-        <button type="button" id="menu" popovertarget="side" popovertargetaction="show" aria-controls="side" aria-label="Open sidebar" aria-expanded="false"
+      <header
+        class="workspace-bar flex shrink-0 items-center gap-2 border-b border-steel-500 px-3 py-1 text-sm/5 dark:border-ink-500 bg-steel-100 dark:bg-ink-800 max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)_auto] max-md:pt-[calc(var(--spacing)+env(safe-area-inset-top))]">
+        <button type="button" id="menu" popovertarget="side"
+          popovertargetaction="show" aria-controls="side"
+          aria-label="Open sidebar" aria-expanded="false"
           class="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm border border-transparent p-1.5 hover:bg-steel-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-azure-700 dark:hover:bg-ink-600 dark:focus-visible:outline-azure-300 md:hidden">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-5">
-            <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+            class="size-5">
+            <rect width="18" height="18" x="3" y="3" rx="2" />
+            <path d="M9 3v18" />
           </svg>
         </button>
-        <a class="mobile-brand text-center min-w-0 truncate border border-transparent py-1.5 text-base/5 max-md:text-sm/5 font-bold underline decoration-current/50 decoration-dotted hover:decoration-current hover:decoration-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-azure-700 dark:focus-visible:outline-azure-300 md:hidden" href=".">{{ name }}</a>
+        <a
+          class="mobile-brand text-center min-w-0 truncate border border-transparent py-1.5 text-base/5 max-md:text-sm/5 font-bold underline decoration-current/50 decoration-dotted hover:decoration-current hover:decoration-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-azure-700 dark:focus-visible:outline-azure-300 md:hidden"
+          href=".">{{ name }}</a>
         <div id="docsearch" class="min-w-0 md:flex-[0_1_18rem]
           [&_.DocSearch-Button]:box-border! [&_.DocSearch-Button]:m-0! [&_.DocSearch-Button]:w-full! [&_.DocSearch-Button]:h-auto! [&_.DocSearch-Button]:px-2.5! [&_.DocSearch-Button]:py-1.5! [&_.DocSearch-Button]:leading-5! [&_.DocSearch-Button]:text-current! [&_.DocSearch-Button]:border [&_.DocSearch-Button]:border-steel-500! dark:[&_.DocSearch-Button]:border-ink-500! [&_.DocSearch-Button]:bg-transparent! [&_.DocSearch-Button:hover]:bg-steel-300! dark:[&_.DocSearch-Button:hover]:bg-ink-600!
           [&_.DocSearch-Button-Container]:min-w-0 [&_.DocSearch-Button-Container]:h-auto! [&_.DocSearch-Button-Container]:gap-2 [&_.DocSearch-Search-Icon]:size-5 [&_.DocSearch-Search-Icon]:shrink-0 [&_.DocSearch-Button-Placeholder]:truncate [&_.DocSearch-Button-Placeholder]:p-0! [&_.DocSearch-Button-Placeholder]:leading-5!
           [&_.DocSearch-Button-Keys]:min-w-0! [&_.DocSearch-Button-Keys]:items-center [&_.DocSearch-Button-Key]:h-auto! [&_.DocSearch-Button-Key]:min-h-0! [&_.DocSearch-Button-Key]:leading-[18px]! [&_.DocSearch-Button-Key]:bg-steel-200! [&_.DocSearch-Button-Key]:text-steel-700! [&_.DocSearch-Button-Key]:border-steel-500! dark:[&_.DocSearch-Button-Key]:bg-ink-600! dark:[&_.DocSearch-Button-Key]:text-steel-400! dark:[&_.DocSearch-Button-Key]:border-ink-500!
           md:[&_.DocSearch-Button-Placeholder]:inline-block! md:[&_.DocSearch-Button-Keys]:flex! max-md:[&_.DocSearch-Button]:w-auto! max-md:[&_.DocSearch-Button]:p-1.5! max-md:[&_.DocSearch-Button]:border-transparent! max-md:[&_.DocSearch-Button-Placeholder]:hidden! max-md:[&_.DocSearch-Button-Keys]:hidden!"></div>
         <div id="header-version" class="ml-auto max-md:hidden">
-          <span id="server-meta" class="flex items-center gap-1.5 text-sm opacity-85"><a class="whitespace-nowrap underline decoration-current/50 decoration-dotted hover:decoration-current hover:decoration-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-azure-700 dark:focus-visible:outline-azure-300" id="server-version" data-version="{{ version }}" href="changes">Evrima Server <span id="changelog-unread" hidden aria-hidden="true" class="inline-block size-2 align-middle rounded-full bg-azure-700 dark:bg-azure-300 mr-1"></span>{{ version }}</a>{{#commit}}<span class="max-lg:hidden">· <a class="underline decoration-current/50 decoration-dotted hover:decoration-current hover:decoration-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-azure-700 dark:focus-visible:outline-azure-300" href="https://github.com/{{ repo }}/commit/{{ sha }}">{{ short }}</a></span>{{/commit}}</span>
+          <span id="server-meta"
+            class="flex items-center gap-1.5 text-sm opacity-85"><a class="whitespace-nowrap underline decoration-current/50 decoration-dotted hover:decoration-current hover:decoration-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-azure-700 dark:focus-visible:outline-azure-300" id="server-version" data-version="{{ version }}" href="changes">Evrima Server <span id="changelog-unread" hidden aria-hidden="true" class="inline-block size-2 align-middle rounded-full bg-azure-700 dark:bg-azure-300 mr-1"></span>{{ version }}</a>{{#commit}}<span class="max-lg:hidden">· <a class="underline decoration-current/50 decoration-dotted hover:decoration-current hover:decoration-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-azure-700 dark:focus-visible:outline-azure-300" href="https://github.com/{{ repo }}/commit/{{ sha }}">{{ short }}</a></span>{{/commit}}</span>
         </div>
       </header>
       <main tabindex="-1" data-symbol-preview-scope

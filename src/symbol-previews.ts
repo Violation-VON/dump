@@ -101,8 +101,10 @@ export function embedSymbolPreviews(
       const hrefAttr = attrs.find((attr) => attr[1] === "href");
       // typeUrl percent-encodes HTML delimiters; ampersands are HTML-escaped.
       const href = (hrefAttr?.[2] ?? hrefAttr?.[3] ?? hrefAttr?.[4] ?? "")
-        .replace(/&(?:amp|apos|#39|#x27);/g, (entity) =>
-          entity === "&amp;" ? "&" : "'");
+        .replace(
+          /&(?:amp|apos|#39|#x27);/g,
+          (entity) => entity === "&amp;" ? "&" : "'",
+        );
       const attribute = table.attribute(href, resolve(href));
       return tag.slice(0, marker.index) + attribute +
         tag.slice(marker.index + marker[0].length);
@@ -153,16 +155,14 @@ const containers = new Set([
 
 function typeSignature(text: string): Signature {
   return (text.match(/[^<>,*\s]+|[<>,*]|\s+/g) ?? []).map((part) =>
-    /^[<>,*\s]+$/.test(part)
-      ? [part]
-      : [
-        part,
-        primitives.has(part)
-          ? "keyword"
-          : containers.has(part)
-          ? "container"
-          : "type",
-      ]
+    /^[<>,*\s]+$/.test(part) ? [part] : [
+      part,
+      primitives.has(part)
+        ? "keyword"
+        : containers.has(part)
+        ? "container"
+        : "type",
+    ]
   );
 }
 
@@ -247,7 +247,9 @@ const HIDE_DELAY = 180;
 
 // A replaced region has a new script node; old tables can be collected.
 const tables = new WeakMap<HTMLScriptElement, SymbolPreview[]>();
-export function symbolPreviewOf(link: HTMLAnchorElement): SymbolPreview | undefined {
+export function symbolPreviewOf(
+  link: HTMLAnchorElement,
+): SymbolPreview | undefined {
   const index = link.dataset.symbolPreview;
   if (index === undefined || !/^\d+$/.test(index)) return;
   const script = link.closest("[data-symbol-preview-scope]")
@@ -297,7 +299,8 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
       const range = document.createRange();
       range.selectNodeContents(link);
       // Anchor to the end of the visible text, not the sidebar or row.
-      const right = Math.min(range.getBoundingClientRect().right, rect.right) + gap;
+      const right = Math.min(range.getBoundingClientRect().right, rect.right) +
+        gap;
       if (right + width <= innerWidth - margin) {
         card.style.left = `${right}px`;
         card.style.top = `${
@@ -416,7 +419,10 @@ export function initSymbolPreviews(root: HTMLElement): () => void {
     const link = event.target instanceof Element
       ? event.target.closest<HTMLAnchorElement>("a[data-symbol-preview]")
       : null;
-    return link && root.contains(link) && !root.querySelector("[data-pin-dragging]") ? link : undefined;
+    return link && root.contains(link) &&
+        !root.querySelector("[data-pin-dragging]")
+      ? link
+      : undefined;
   }
 
   function leave() {

@@ -3,7 +3,10 @@ import { ICON_GHOST_BUTTON } from "./reference-style.ts";
 import type { WikiEditorController } from "./wiki-editor.ts";
 import type { WikiEditTarget } from "./wiki-edit-source.ts";
 import { fetchWikiPage, wikiSpinner } from "./wiki-live.ts";
-import { initSymbolPreviews, type SearchPreviewIndex } from "./symbol-previews.ts";
+import {
+  initSymbolPreviews,
+  type SearchPreviewIndex,
+} from "./symbol-previews.ts";
 import { initSidebar } from "./sidebar.ts";
 
 const base = import.meta.env.BASE_URL;
@@ -13,7 +16,11 @@ const navigationProgress = document.querySelector<HTMLElement>(
   "#navigation-progress",
 )!;
 const closeSymbolPreview = initSymbolPreviews(document.body);
-const sidebar = initSidebar(main, closeSymbolPreview, async () => (await getSearch()).idx);
+const sidebar = initSidebar(
+  main,
+  closeSymbolPreview,
+  async () => (await getSearch()).idx,
+);
 
 function staleTooltip(event: Event): HTMLElement | null {
   const trigger = event.target instanceof Element
@@ -34,8 +41,14 @@ function hideStaleTooltip(event: PointerEvent | FocusEvent) {
   const tooltip = staleTooltip(event);
   const trigger = tooltip?.parentElement;
   if (!tooltip || !trigger || !tooltip.matches(":popover-open")) return;
-  if (event.relatedTarget instanceof Node && trigger.contains(event.relatedTarget)) return;
-  if (event.type === "pointerout" ? trigger.matches(":focus") : trigger.matches(":hover")) return;
+  if (
+    event.relatedTarget instanceof Node && trigger.contains(event.relatedTarget)
+  ) return;
+  if (
+    event.type === "pointerout"
+      ? trigger.matches(":focus")
+      : trigger.matches(":hover")
+  ) return;
   tooltip.hidePopover();
 }
 
@@ -47,7 +60,9 @@ main.addEventListener("focusout", hideStaleTooltip);
 let searchIndex: Promise<{ idx: SearchPreviewIndex }> | null = null;
 
 function getSearch(): Promise<{ idx: SearchPreviewIndex }> {
-  searchIndex ??= fetch(new URL(document.body.dataset.searchUrl!, document.baseURI))
+  searchIndex ??= fetch(
+    new URL(document.body.dataset.searchUrl!, document.baseURI),
+  )
     .then(async (response) => {
       if (!response.ok) throw new Error(`Type catalogue: ${response.status}`);
       return { idx: await response.json() as SearchPreviewIndex };
@@ -140,7 +155,9 @@ function pageKey(url: URL): string {
 // The Navigation API supplies the actual history index where supported.
 // Keep the URL/state too, for browsers without that API.
 function historyIndex(): number | undefined {
-  return (window as Window & { navigation?: { currentEntry?: { index: number } } })
+  return (window as Window & {
+    navigation?: { currentEntry?: { index: number } };
+  })
     .navigation?.currentEntry?.index;
 }
 function currentLocation() {
@@ -157,12 +174,19 @@ function rememberDisplayedLocation() {
 
 function restoreDisplayedLocation() {
   const index = historyIndex();
-  if (index !== undefined && displayedLocation.index !== undefined &&
-    index >= 0 && displayedLocation.index >= 0 && index !== displayedLocation.index) {
+  if (
+    index !== undefined && displayedLocation.index !== undefined &&
+    index >= 0 && displayedLocation.index >= 0 &&
+    index !== displayedLocation.index
+  ) {
     // Undo a cancelled Back/Forward traversal without dropping history entries.
     history.go(displayedLocation.index - index);
   } else {
-    history.pushState({ ...displayedLocation.state, scrollTop: main.scrollTop }, "", displayedLocation.url);
+    history.pushState(
+      { ...displayedLocation.state, scrollTop: main.scrollTop },
+      "",
+      displayedLocation.url,
+    );
     rememberDisplayedLocation();
   }
 }
@@ -177,21 +201,28 @@ let loadingWiki: AbortController | undefined;
 function mountWikiActions() {
   loadingWiki?.abort();
   loadingWiki = undefined;
-  const pageEdit = main.querySelector<HTMLButtonElement>("button[data-wiki-edit]");
+  const pageEdit = main.querySelector<HTMLButtonElement>(
+    "button[data-wiki-edit]",
+  );
   const heading = main.querySelector("h1");
   if (!pageEdit || !heading) return;
   heading.classList.add("flex", "items-baseline", "flex-wrap", "gap-2");
   heading.append(pageEdit);
   // Keep the icon's slot in the flex row at all times. Revealing it on
   // hover/focus cannot change the signature or the offset position.
-  for (const section of main.querySelectorAll<HTMLElement>("section[data-wiki-member]")) {
+  for (
+    const section of main.querySelectorAll<HTMLElement>(
+      "section[data-wiki-member]",
+    )
+  ) {
     const signature = section.querySelector("header h3");
     if (!signature) continue;
     const edit = pageEdit.cloneNode(true) as HTMLButtonElement;
     delete edit.dataset.wikiEdit;
     edit.dataset.wikiMemberEdit = "";
     edit.querySelector("span")?.remove();
-    edit.className = `${ICON_GHOST_BUTTON} opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 [[data-wiki-editing]_&]:invisible`;
+    edit.className =
+      `${ICON_GHOST_BUTTON} opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 [[data-wiki-editing]_&]:invisible`;
     const label = `Edit ${section.id} documentation`;
     edit.title = label;
     edit.setAttribute("aria-label", label);
@@ -207,11 +238,19 @@ mountWikiActions();
 sidebar.refresh(true);
 main.addEventListener("click", async (event) => {
   const action = event.target instanceof Element
-    ? event.target.closest<HTMLButtonElement>("button[data-wiki-edit], button[data-wiki-member-edit]")
+    ? event.target.closest<HTMLButtonElement>(
+      "button[data-wiki-edit], button[data-wiki-member-edit]",
+    )
     : null;
-  if (!action || action.disabled || loadingWiki || main.hasAttribute("data-wiki-editing")) return;
-  const member = action.closest<HTMLElement>("section[data-wiki-member]") ?? undefined;
-  const trigger = main.querySelector<HTMLButtonElement>("button[data-wiki-edit]");
+  if (
+    !action || action.disabled || loadingWiki ||
+    main.hasAttribute("data-wiki-editing")
+  ) return;
+  const member = action.closest<HTMLElement>("section[data-wiki-member]") ??
+    undefined;
+  const trigger = main.querySelector<HTMLButtonElement>(
+    "button[data-wiki-edit]",
+  );
   if (!trigger || trigger.disabled) return;
   main.querySelector("[data-wiki-edit-error]")?.remove();
   const controller = new AbortController();
@@ -227,13 +266,18 @@ main.addEventListener("click", async (event) => {
   action.classList.add(visibility);
   icon.replaceWith(spinner);
   try {
-    const target = JSON.parse(main.querySelector<HTMLScriptElement>("script[data-wiki-edit-data]")!.textContent!) as WikiEditTarget;
+    const target = JSON.parse(
+      main.querySelector<HTMLScriptElement>("script[data-wiki-edit-data]")!
+        .textContent!,
+    ) as WikiEditTarget;
     const [data, { openWikiEditor }, search] = await Promise.all([
       fetchWikiPage(target, controller.signal),
       import("./wiki-editor.ts"),
       getSearch(),
     ]);
-    if (controller.signal.aborted || !trigger.isConnected || !action.isConnected) return;
+    if (
+      controller.signal.aborted || !trigger.isConnected || !action.isConnected
+    ) return;
     wikiEditor?.destroy();
     wikiEditor = openWikiEditor(main, trigger, data, search.idx, member);
     closeSymbolPreview();
@@ -244,7 +288,9 @@ main.addEventListener("click", async (event) => {
       message.dataset.wikiEditError = "";
       message.setAttribute("role", "status");
       message.className = "my-2 text-sm text-steel-700 dark:text-steel-600";
-      message.textContent = error instanceof Error ? error.message : "Could not open the editor. Try again.";
+      message.textContent = error instanceof Error
+        ? error.message
+        : "Could not open the editor. Try again.";
       const host = member ?? main.querySelector("[data-wiki-description]");
       host?.append(message);
     }
@@ -263,7 +309,9 @@ main.addEventListener("click", async (event) => {
 
 function confirmNavigation(): boolean {
   if (!wikiEditor?.hasUnsavedChanges()) return true;
-  if (!window.confirm("You have unsaved documentation changes. Leave this page?")) return false;
+  if (
+    !window.confirm("You have unsaved documentation changes. Leave this page?")
+  ) return false;
   wikiEditor.destroy();
   wikiEditor = undefined;
   return true;
@@ -399,7 +447,9 @@ document.addEventListener("click", (event) => {
 
   const href = link.getAttribute("href");
   // Fragment-only links must resolve against this page, not the site <base>.
-  const url = href?.startsWith("#") ? new URL(href, location.href) : new URL(link.href);
+  const url = href?.startsWith("#")
+    ? new URL(href, location.href)
+    : new URL(link.href);
 
   if (url.origin !== location.origin || !url.pathname.startsWith(base)) return;
 
@@ -410,14 +460,17 @@ document.addEventListener("click", (event) => {
     if (location.hash !== url.hash) location.hash = url.hash;
     else {
       try {
-        document.getElementById(decodeURIComponent(url.hash.slice(1)))?.scrollIntoView();
+        document.getElementById(decodeURIComponent(url.hash.slice(1)))
+          ?.scrollIntoView();
       } catch {
         // Ignore malformed fragments.
       }
     }
     return;
   }
-  if (url.pathname === location.pathname && url.search === location.search) return;
+  if (url.pathname === location.pathname && url.search === location.search) {
+    return;
+  }
 
   event.preventDefault();
   void navigate(url, true);
@@ -431,5 +484,7 @@ self.addEventListener("popstate", (event) => {
   void navigate(new URL(location.href), false, event.state?.scrollTop);
 });
 self.addEventListener("hashchange", () => {
-  if (pageKey(new URL(location.href)) === displayedPage) rememberDisplayedLocation();
+  if (pageKey(new URL(location.href)) === displayedPage) {
+    rememberDisplayedLocation();
+  }
 });

@@ -1,24 +1,40 @@
 import { typeUrl } from "./shared.ts";
-import { searchPreview, type SearchPreviewIndex, type SymbolPreview } from "./symbol-previews.ts";
+import {
+  searchPreview,
+  type SearchPreviewIndex,
+  type SymbolPreview,
+} from "./symbol-previews.ts";
 
 // Keep one table for the whole page, including its original static links.
 // Existing indices never move, and all newly resolved targets share entries.
 export function draftPreviews(main: HTMLElement, search: SearchPreviewIndex) {
-  const original = main.querySelector<HTMLScriptElement>(":scope > script[data-symbol-previews]");
+  const original = main.querySelector<HTMLScriptElement>(
+    ":scope > script[data-symbol-previews]",
+  );
   let script = original;
-  const previews: SymbolPreview[] = original ? JSON.parse(original.textContent ?? "[]") : [];
+  const previews: SymbolPreview[] = original
+    ? JSON.parse(original.textContent ?? "[]")
+    : [];
   const indices = new Map<string, number>();
-  for (const link of main.querySelectorAll<HTMLAnchorElement>("a[data-symbol-preview]")) {
+  for (
+    const link of main.querySelectorAll<HTMLAnchorElement>(
+      "a[data-symbol-preview]",
+    )
+  ) {
     if (link.closest("[data-symbol-preview-scope]") !== main) continue;
     const index = Number(link.dataset.symbolPreview);
     const href = link.getAttribute("href");
-    if (href && /^\d+$/.test(link.dataset.symbolPreview ?? "") && previews[index]) indices.set(href, index);
+    if (
+      href && /^\d+$/.test(link.dataset.symbolPreview ?? "") && previews[index]
+    ) indices.set(href, index);
   }
   let lookup: Map<string, [index: number, member: boolean]> | undefined;
   function fromSearch(href: string) {
     if (!lookup) {
       lookup = new Map();
-      for (const [i, path] of search.t.entries()) lookup.set(typeUrl(path), [i, false]);
+      for (const [i, path] of search.t.entries()) {
+        lookup.set(typeUrl(path), [i, false]);
+      }
       for (const [i, name] of search.n.entries()) {
         const id = name + (search.k[i] === "m" ? "()" : "");
         lookup.set(typeUrl(search.t[search.o[i]], id), [i, true]);

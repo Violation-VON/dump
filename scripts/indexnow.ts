@@ -2,16 +2,23 @@ const ENDPOINT = "https://api.indexnow.org/IndexNow";
 const LIMIT = 10_000;
 
 export function queuedUrls(text: string, siteUrl: string): string[] {
-  const urls = [...new Set(text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean))];
+  const urls = [
+    ...new Set(text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)),
+  ];
   if (!urls.length) return [];
   const site = new URL(siteUrl);
-  if (site.protocol !== "https:" || site.pathname !== "/" || site.search ||
-    site.hash || site.username || site.password) {
+  if (
+    site.protocol !== "https:" || site.pathname !== "/" || site.search ||
+    site.hash || site.username || site.password
+  ) {
     throw new Error("SITE_URL must be an HTTPS origin");
   }
   for (const value of urls) {
     const url = new URL(value);
-    if (url.origin !== site.origin || url.username || url.password || url.search || url.hash) {
+    if (
+      url.origin !== site.origin || url.username || url.password ||
+      url.search || url.hash
+    ) {
       throw new Error(`Invalid queued IndexNow URL: ${value}`);
     }
   }

@@ -96,13 +96,15 @@ html:root[data-theme="dark"] {
   --docsearch-search-button-text-color: currentColor;
   --docsearch-key-background: rgb(255 255 255 / 10%);
   --docsearch-key-color: currentColor;
-  @apply rounded-lg text-white hover:bg-white/20 lg:box-border lg:w-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-azure-700 dark:text-steel-200 dark:focus-visible:outline-azure-300;
+  @apply rounded-lg text-white hover:bg-white/20 lg:box-border lg:w-full
+    focus-visible:outline-2 focus-visible:outline-offset-1
+    focus-visible:outline-azure-700 dark:text-steel-200
+    dark:focus-visible:outline-azure-300;
 }
 
 #docsearch .DocSearch-Button-Placeholder {
   @apply text-sm;
 }
-
 
 /* Distinguish package groups from individual search results. */
 .DocSearch-Modal .DocSearch-Hit-source {
@@ -133,7 +135,9 @@ html:root[data-theme="dark"] {
 
 .DocSearch-Hit a[data-reference-badge] .DocSearch-Hit-icon::before {
   content: var(--reference-badge);
-  @apply grid size-8 place-items-center rounded-lg bg-steel-200 font-sans text-base font-medium leading-none text-steel-700 dark:bg-black dark:text-[#c7c7c7];
+  @apply grid size-8 place-items-center rounded-lg bg-steel-200 font-sans
+    text-base font-medium leading-none text-steel-700 dark:bg-black
+    dark:text-[#c7c7c7];
 }
 
 .DocSearch-Hit a[data-reference-badge="C"] .DocSearch-Hit-icon::before {
@@ -149,5 +153,5 @@ html:root[data-theme="dark"] {
 }
 
 .DocSearch-Logo svg {
-    fill: currentColor;
+  fill: currentColor;
 }

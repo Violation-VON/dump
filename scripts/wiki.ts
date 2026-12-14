@@ -19,4 +19,6 @@ const { success, code } = await new Deno.Command("git", {
   stderr: "inherit",
 }).spawn().status;
 
-if (!success) throw new Error(`Wiki synchronisation failed (git exit ${code}).`);
+if (!success) {
+  throw new Error(`Wiki synchronisation failed (git exit ${code}).`);
+}
