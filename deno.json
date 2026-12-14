@@ -6,7 +6,7 @@
     "data": "deno run --allow-read --allow-write=src/data --v8-flags=--max-old-space-size=6144 scripts/data.ts",
     "wiki": "deno run --allow-read=.wiki --allow-run=git scripts/wiki.ts",
     "bundle": "vite build",
-    "pages": "deno run --allow-read=src/data,dist,VERSION,changes.json,.wiki --allow-write=dist --allow-env=GITHUB_SHA,GITHUB_REPOSITORY,SITE_URL,INDEXNOW_KEY,TERM,NO_COLOR,FORCE_COLOR,CI --v8-flags=--max-old-space-size=6144 scripts/pages.ts",
+    "pages": "deno run --allow-read=src/data,dist,VERSION,changes.json,.wiki --allow-write=dist --allow-env=GITHUB_SHA,GITHUB_REPOSITORY,SITE_URL,INDEXNOW_KEY,TERM,NO_COLOR,FORCE_COLOR,CI,VSCODE_TEXTMATE_DEBUG --v8-flags=--max-old-space-size=6144 scripts/pages.ts",
     "indexnow:urls": "deno run --allow-read=VERSION,changes.json,src/data/meta.json --allow-env=SITE_URL scripts/indexnow-urls.ts",
     "indexnow": "deno run --allow-net=api.indexnow.org --allow-env=SITE_URL,INDEXNOW_KEY scripts/indexnow.ts",
     "build": {
@@ -43,6 +43,7 @@
     "@milkdown/kit/utils": "npm:@milkdown/kit@7.25.0/utils",
     "@tailwindcss/typography": "npm:@tailwindcss/typography@^0.5.20",
     "@tailwindcss/vite": "npm:@tailwindcss/vite@^4.3.5",
+    "shiki": "npm:shiki@^4.6.1",
     "tailwindcss": "npm:tailwindcss@^4.3.5",
     "vite": "npm:vite@^8.4.2"
   },

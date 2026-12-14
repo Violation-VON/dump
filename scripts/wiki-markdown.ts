@@ -6,6 +6,7 @@ import type { ResolveSymbol, SymbolLink } from "./wiki-symbols.ts";
 import type { DeclarationDocumentation, MemberDocumentation } from "../src/documentation.ts";
 // @ts-types="npm:@types/sanitize-html@^2.16.2"
 import sanitizeHtml from "sanitize-html";
+import { CODE_BLOCK, CODE_CLASSES, CODE_CONTENT, CODE_LANGUAGE, highlightWikiCode } from "./wiki-code.ts";
 
 function allowedLink(href: string): boolean {
   // Authored links must be explicit HTTP(S) destinations. No relative, protocol-relative,
@@ -25,6 +26,15 @@ markdown.validateLink = allowedLink;
 // Keep image parsing enabled so image syntax is consumed, not turned into
 // a link to the image. Never emit an image or load a remote resource.
 markdown.renderer.rules.image = () => "";
+
+// Highlight fenced code only during static page generation, never in the browser.
+markdown.renderer.rules.fence = (tokens, index) => {
+  const { content, info } = tokens[index];
+  const language = info.trim().split(/\s+/, 1)[0];
+  const { code, label } = highlightWikiCode(content, language);
+  const header = label ? `<span class="${CODE_LANGUAGE}">${esc(label)}</span>` : "";
+  return `<pre class="${CODE_BLOCK}">${header}<code class="${CODE_CONTENT}">${code}</code></pre>\n`;
+};
 
 interface WikiEnvironment {
   resolve?: ResolveSymbol;
@@ -104,12 +114,13 @@ function renderDescription(
 function sanitizeWikiHtml(html: string, env: WikiEnvironment): string {
   return sanitizeHtml(html, {
     allowedTags: [
-      "p", "br", "hr", "h1", "h2", "h3", "h4", "h5", "h6", "strong", "em",
+      "div", "p", "br", "hr", "h1", "h2", "h3", "h4", "h5", "h6", "strong", "em",
       "s", "del", "blockquote", "pre", "code", "ul", "ol", "li", "table",
       "thead", "tbody", "tr", "th", "td", "a", "span", ...MATH_TAGS,
     ],
     allowedAttributes: { a: ["href", "title", "rel", "data-symbol-preview"], ol: ["start"], ...MATH_ATTRIBUTES },
     allowedSchemes: ["http", "https"],
+    allowedClasses: CODE_CLASSES,
     allowProtocolRelative: false,
     transformTags: {
       a: (_tag, attrs) => {

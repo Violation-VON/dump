@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
+@source "../scripts/wiki-code.ts";
 
 @theme {
   --color-steel-50: #f7f9fc;
