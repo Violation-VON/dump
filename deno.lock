@@ -4,7 +4,7 @@
     "npm:@docsearch/css@5": "5.2.0",
     "npm:@docsearch/js@^5.2.0": "5.2.0",
     "npm:@milkdown/crepe@7.17.1": "7.17.1",
-    "npm:@milkdown/kit@7.17.1": "7.17.1_@codemirror+language@6.13.1_@codemirror+state@6.7.6_@codemirror+view@6.44.3",
+    "npm:@milkdown/kit@7.25.0": "7.25.0_@codemirror+language@6.13.1_@codemirror+state@6.7.6_@codemirror+view@6.44.3_micromark@4.0.3",
     "npm:@tailwindcss/typography@~0.5.20": "0.5.20_tailwindcss@4.3.5",
     "npm:@tailwindcss/vite@^4.3.5": "4.3.5_vite@8.4.2",
     "npm:hash-wasm@^4.13.0": "4.13.0",
@@ -552,15 +552,15 @@
         "@codemirror/state",
         "@codemirror/view",
         "@floating-ui/dom",
-        "@milkdown/core",
-        "@milkdown/ctx",
-        "@milkdown/exception",
-        "@milkdown/plugin-tooltip",
-        "@milkdown/preset-commonmark",
-        "@milkdown/preset-gfm",
-        "@milkdown/prose",
-        "@milkdown/transformer",
-        "@milkdown/utils",
+        "@milkdown/core@7.17.1",
+        "@milkdown/ctx@7.17.1",
+        "@milkdown/exception@7.17.1",
+        "@milkdown/plugin-tooltip@7.17.1",
+        "@milkdown/preset-commonmark@7.17.1",
+        "@milkdown/preset-gfm@7.17.1",
+        "@milkdown/prose@7.17.1",
+        "@milkdown/transformer@7.17.1",
+        "@milkdown/utils@7.17.1",
         "@types/lodash-es",
         "clsx",
         "dompurify",
@@ -570,13 +570,51 @@
         "vue"
       ]
     },
+    "@milkdown/components@7.25.0_@codemirror+language@6.13.1_@codemirror+state@6.7.6_@codemirror+view@6.44.3_micromark@4.0.3": {
+      "integrity": "sha512-YKPXdIXb13sDhUFIahNFrnTUxmL43u4wfurlNCoPY0Z4AuH50O+/eYJ7DyAfugv/vra7Gs+KDW/JKrBh3fAw9w==",
+      "dependencies": [
+        "@codemirror/language",
+        "@codemirror/state",
+        "@codemirror/view",
+        "@floating-ui/dom",
+        "@milkdown/core@7.25.0",
+        "@milkdown/ctx@7.25.0",
+        "@milkdown/exception@7.25.0",
+        "@milkdown/plugin-diff",
+        "@milkdown/plugin-tooltip@7.25.0",
+        "@milkdown/preset-commonmark@7.25.0_micromark@4.0.3",
+        "@milkdown/preset-gfm@7.25.0_micromark@4.0.3",
+        "@milkdown/prose@7.25.0",
+        "@milkdown/transformer@7.25.0",
+        "@milkdown/utils@7.25.0",
+        "@types/lodash-es",
+        "clsx",
+        "dompurify",
+        "lodash-es",
+        "nanoid@6.0.2",
+        "unist-util-visit",
+        "vue"
+      ]
+    },
     "@milkdown/core@7.17.1": {
       "integrity": "sha512-JzmBd3YBxsrZUnXG4AM3jtOCyDhg8nMUeBwtVoS6h3qF1pduZZzXnkpjyAsDc2ZDGjnhlTOS9mNcyQUfDj1PXQ==",
       "dependencies": [
-        "@milkdown/ctx",
-        "@milkdown/exception",
-        "@milkdown/prose",
-        "@milkdown/transformer",
+        "@milkdown/ctx@7.17.1",
+        "@milkdown/exception@7.17.1",
+        "@milkdown/prose@7.17.1",
+        "@milkdown/transformer@7.17.1",
+        "remark-parse",
+        "remark-stringify",
+        "unified"
+      ]
+    },
+    "@milkdown/core@7.25.0": {
+      "integrity": "sha512-9d16CArccj7hGia4SufFMDvfgNc6MMjxkALIDrz6SC2oTFLcx0Cn/JQHnDUuvo1R5NSlY2wOr5Fs7QF1Z9UGaQ==",
+      "dependencies": [
+        "@milkdown/ctx@7.25.0",
+        "@milkdown/exception@7.25.0",
+        "@milkdown/prose@7.25.0",
+        "@milkdown/transformer@7.25.0",
         "remark-parse",
         "remark-stringify",
         "unified"
@@ -591,7 +629,7 @@
         "@codemirror/state",
         "@codemirror/theme-one-dark",
         "@codemirror/view",
-        "@milkdown/kit",
+        "@milkdown/kit@7.17.1_@codemirror+language@6.13.1_@codemirror+state@6.7.6_@codemirror+view@6.44.3",
         "@types/lodash-es",
         "clsx",
         "codemirror",
@@ -606,43 +644,90 @@
     "@milkdown/ctx@7.17.1": {
       "integrity": "sha512-TPPo54lkSUFtWtd9L9nujQznsguJ1QEHGbt09Y7KcGVJC92jIHyeAgxRwRBR3EYoe0HhSJI3eaxxzI/VtcODEg==",
       "dependencies": [
-        "@milkdown/exception"
+        "@milkdown/exception@7.17.1"
+      ]
+    },
+    "@milkdown/ctx@7.25.0": {
+      "integrity": "sha512-4959lYsznuA+BTXMX4i3Zc+/oE+kQoxbVxqwRmIMli+zLQEgpD1bITsRc8FGBpPQCq5RPyjrrO0IxDzNxz5iWg==",
+      "dependencies": [
+        "@milkdown/exception@7.25.0"
       ]
     },
     "@milkdown/exception@7.17.1": {
       "integrity": "sha512-JbIWyfQXKuDfLGTQDXM9asYTtiLF2qMf9oRGtMb0PuQrs7I1Z2zhwx/ee112ZZMxHtCXWDYnFrTi8LXhE1ZqGg=="
     },
+    "@milkdown/exception@7.25.0": {
+      "integrity": "sha512-mgixCuB7JJ/1pi8u7I3h2rmwNj883ON4txR9HgAF1LlEBu/PTKU2kzkOrJEFm90M0ZYJC84i00u2nAcQqTzOmg=="
+    },
     "@milkdown/kit@7.17.1_@codemirror+language@6.13.1_@codemirror+state@6.7.6_@codemirror+view@6.44.3": {
       "integrity": "sha512-1XWwNaufwyzQSX8Ky5ghl7Wy1lBaHQVqrcjqYzSIVpY1fSq+W1hBoVcwF/LqZk/idjqKLtTxDfsEofsxsLy8zQ==",
       "dependencies": [
-        "@milkdown/components",
-        "@milkdown/core",
-        "@milkdown/ctx",
-        "@milkdown/plugin-block",
-        "@milkdown/plugin-clipboard",
-        "@milkdown/plugin-cursor",
-        "@milkdown/plugin-history",
-        "@milkdown/plugin-indent",
-        "@milkdown/plugin-listener",
-        "@milkdown/plugin-slash",
-        "@milkdown/plugin-tooltip",
-        "@milkdown/plugin-trailing",
-        "@milkdown/plugin-upload",
-        "@milkdown/preset-commonmark",
-        "@milkdown/preset-gfm",
-        "@milkdown/prose",
-        "@milkdown/transformer",
-        "@milkdown/utils"
+        "@milkdown/components@7.17.1_@codemirror+language@6.13.1_@codemirror+state@6.7.6_@codemirror+view@6.44.3",
+        "@milkdown/core@7.17.1",
+        "@milkdown/ctx@7.17.1",
+        "@milkdown/plugin-block@7.17.1",
+        "@milkdown/plugin-clipboard@7.17.1",
+        "@milkdown/plugin-cursor@7.17.1",
+        "@milkdown/plugin-history@7.17.1",
+        "@milkdown/plugin-indent@7.17.1",
+        "@milkdown/plugin-listener@7.17.1",
+        "@milkdown/plugin-slash@7.17.1",
+        "@milkdown/plugin-tooltip@7.17.1",
+        "@milkdown/plugin-trailing@7.17.1",
+        "@milkdown/plugin-upload@7.17.1",
+        "@milkdown/preset-commonmark@7.17.1",
+        "@milkdown/preset-gfm@7.17.1",
+        "@milkdown/prose@7.17.1",
+        "@milkdown/transformer@7.17.1",
+        "@milkdown/utils@7.17.1"
+      ]
+    },
+    "@milkdown/kit@7.25.0_@codemirror+language@6.13.1_@codemirror+state@6.7.6_@codemirror+view@6.44.3_micromark@4.0.3": {
+      "integrity": "sha512-bXyYL4Jmw0Zsspqb2BDI/8T5LcrZAwPZXzjKCE/AmglaBajjLzpfiL8J4WBbgTkX/Mma0mygoJXataBIHVye6A==",
+      "dependencies": [
+        "@milkdown/components@7.25.0_@codemirror+language@6.13.1_@codemirror+state@6.7.6_@codemirror+view@6.44.3_micromark@4.0.3",
+        "@milkdown/core@7.25.0",
+        "@milkdown/ctx@7.25.0",
+        "@milkdown/exception@7.25.0",
+        "@milkdown/plugin-block@7.25.0",
+        "@milkdown/plugin-clipboard@7.25.0",
+        "@milkdown/plugin-cursor@7.25.0",
+        "@milkdown/plugin-diff",
+        "@milkdown/plugin-history@7.25.0",
+        "@milkdown/plugin-indent@7.25.0",
+        "@milkdown/plugin-listener@7.25.0",
+        "@milkdown/plugin-slash@7.25.0",
+        "@milkdown/plugin-streaming",
+        "@milkdown/plugin-tooltip@7.25.0",
+        "@milkdown/plugin-trailing@7.25.0",
+        "@milkdown/plugin-upload@7.25.0",
+        "@milkdown/preset-commonmark@7.25.0_micromark@4.0.3",
+        "@milkdown/preset-gfm@7.25.0_micromark@4.0.3",
+        "@milkdown/prose@7.25.0",
+        "@milkdown/transformer@7.25.0",
+        "@milkdown/utils@7.25.0"
       ]
     },
     "@milkdown/plugin-block@7.17.1": {
       "integrity": "sha512-E/br/swoDCpiDq5GXvHwzaohpd1Q89H9Pz9Zc/kS5wGUU5n7fDcmivManJdnj7RPaV6AS4NiGm7o7Skx02DEsQ==",
       "dependencies": [
         "@floating-ui/dom",
-        "@milkdown/core",
-        "@milkdown/ctx",
-        "@milkdown/prose",
-        "@milkdown/utils",
+        "@milkdown/core@7.17.1",
+        "@milkdown/ctx@7.17.1",
+        "@milkdown/prose@7.17.1",
+        "@milkdown/utils@7.17.1",
+        "@types/lodash-es",
+        "lodash-es"
+      ]
+    },
+    "@milkdown/plugin-block@7.25.0": {
+      "integrity": "sha512-nglzAin899mJrO/UVAQMLNF+loLo/ApCzhZOn3H1wtncusj+A2qihGdBv9BVv2+wKwoUcrRelmMk4MMTZmtAtA==",
+      "dependencies": [
+        "@floating-ui/dom",
+        "@milkdown/core@7.25.0",
+        "@milkdown/ctx@7.25.0",
+        "@milkdown/prose@7.25.0",
+        "@milkdown/utils@7.25.0",
         "@types/lodash-es",
         "lodash-es"
       ]
@@ -650,44 +735,99 @@
     "@milkdown/plugin-clipboard@7.17.1": {
       "integrity": "sha512-N5TUKMkc+Vj+1ip2sdw5J5NC66dGcdDi6O+0T6oLZp9RLkbtOsopOsyw+30uOqu11QBIxXiAdkJ9oo85A8r0xw==",
       "dependencies": [
-        "@milkdown/core",
-        "@milkdown/ctx",
-        "@milkdown/prose",
-        "@milkdown/utils"
+        "@milkdown/core@7.17.1",
+        "@milkdown/ctx@7.17.1",
+        "@milkdown/prose@7.17.1",
+        "@milkdown/utils@7.17.1"
+      ]
+    },
+    "@milkdown/plugin-clipboard@7.25.0": {
+      "integrity": "sha512-CBANuPgu/61zEc8yxN0+6GRJiLQvU7yoedEkbWf+kzY3twHLUmtqWh6hSphMGYRFIKXq1yb9FpBV/6rYP/lk2w==",
+      "dependencies": [
+        "@milkdown/core@7.25.0",
+        "@milkdown/ctx@7.25.0",
+        "@milkdown/prose@7.25.0",
+        "@milkdown/utils@7.25.0"
       ]
     },
     "@milkdown/plugin-cursor@7.17.1": {
       "integrity": "sha512-3hqgfO5pW8+yoDYWSfN45Dy2FQwEZY52e9SgvK+enyNbgdQr9Csz6fkhRyGHzLjt06as6qE/MP36CObSMXYNhA==",
       "dependencies": [
-        "@milkdown/ctx",
-        "@milkdown/prose",
-        "@milkdown/utils",
+        "@milkdown/ctx@7.17.1",
+        "@milkdown/prose@7.17.1",
+        "@milkdown/utils@7.17.1",
         "prosemirror-drop-indicator"
+      ]
+    },
+    "@milkdown/plugin-cursor@7.25.0": {
+      "integrity": "sha512-ds6G4dfUmy5RcWE5Gw/aOHwXtwy66VRCVHPieQWZDcQmDFZ15PEA0hcBnkG5g1Mu4iATdGVj/zmq4z/B6Gp5Gw==",
+      "dependencies": [
+        "@milkdown/ctx@7.25.0",
+        "@milkdown/prose@7.25.0",
+        "@milkdown/utils@7.25.0",
+        "prosemirror-drop-indicator"
+      ]
+    },
+    "@milkdown/plugin-diff@7.25.0": {
+      "integrity": "sha512-SwwEn55kJaiKHZ/BRgXFxwY+/z4gk39QdOQMx1p4lQUFCV7hUbBEfi/P/p6iMHPsQX0KRzWbYdRsTD/SmeE6bw==",
+      "dependencies": [
+        "@milkdown/core@7.25.0",
+        "@milkdown/ctx@7.25.0",
+        "@milkdown/prose@7.25.0",
+        "@milkdown/transformer@7.25.0",
+        "@milkdown/utils@7.25.0"
       ]
     },
     "@milkdown/plugin-history@7.17.1": {
       "integrity": "sha512-yyqYxnvbE19c1qWtKFX3llvsjZ06AAvJU5Eb+RNnZFuqpfXyPkgRwh2T1Wo+WnlFVCjiotRee46y8BLQlLCqdQ==",
       "dependencies": [
-        "@milkdown/core",
-        "@milkdown/ctx",
-        "@milkdown/prose",
-        "@milkdown/utils"
+        "@milkdown/core@7.17.1",
+        "@milkdown/ctx@7.17.1",
+        "@milkdown/prose@7.17.1",
+        "@milkdown/utils@7.17.1"
+      ]
+    },
+    "@milkdown/plugin-history@7.25.0": {
+      "integrity": "sha512-FuDWX3todwG6JxUdaCq66J8g2SlkKTrZPg5PyJK+wkTeth8ElWOlYeEwA+kxyJRuUGpCI2UIdxtnyzW4X/5uvw==",
+      "dependencies": [
+        "@milkdown/core@7.25.0",
+        "@milkdown/ctx@7.25.0",
+        "@milkdown/prose@7.25.0",
+        "@milkdown/utils@7.25.0"
       ]
     },
     "@milkdown/plugin-indent@7.17.1": {
       "integrity": "sha512-JySQd60JHcfUcV58JxG02gLX+COf/7Adx06+ugwaG5cw9A5iM9MjvUGbMieCP8mZ+6DENrhNoViRrVu3ydYC4g==",
       "dependencies": [
-        "@milkdown/ctx",
-        "@milkdown/prose",
-        "@milkdown/utils"
+        "@milkdown/ctx@7.17.1",
+        "@milkdown/prose@7.17.1",
+        "@milkdown/utils@7.17.1"
+      ]
+    },
+    "@milkdown/plugin-indent@7.25.0": {
+      "integrity": "sha512-9SKZq/9pgerdLLZo/nYa/pkQzNVz25dG6Jt5lHittNVEE/st9rIp9viN7WIPfirkFF/CgmWlDcHfT99/pROzAw==",
+      "dependencies": [
+        "@milkdown/ctx@7.25.0",
+        "@milkdown/prose@7.25.0",
+        "@milkdown/utils@7.25.0"
       ]
     },
     "@milkdown/plugin-listener@7.17.1": {
       "integrity": "sha512-v0ga+efth4D2Cr+ffCvM7BHSoqOQX+ySy/gzRH2yiBH0dLnLHgJP5V5O6U4Z4r8UH/Wx0BgZ0FIRngUEhh/Aqw==",
       "dependencies": [
-        "@milkdown/core",
-        "@milkdown/ctx",
-        "@milkdown/prose",
+        "@milkdown/core@7.17.1",
+        "@milkdown/ctx@7.17.1",
+        "@milkdown/prose@7.17.1",
+        "@types/lodash-es",
+        "lodash-es"
+      ]
+    },
+    "@milkdown/plugin-listener@7.25.0": {
+      "integrity": "sha512-Q0C1vu+ZF1qunUzPfLvdlEqzYy6qrFrBV3B1U7+2zi9TX6Y31UPtzKGddnlYSXvhd+JXBcjXCUemc14QBamo6Q==",
+      "dependencies": [
+        "@milkdown/core@7.25.0",
+        "@milkdown/ctx@7.25.0",
+        "@milkdown/prose@7.25.0",
         "@types/lodash-es",
         "lodash-es"
       ]
@@ -696,20 +836,52 @@
       "integrity": "sha512-gJ4uD7Q1pM91nZXFBjJdAp7U35gw1Ejfl9BtxE1OnqMjGlDvSdSamOb2WsdGS/xlAJgG9RhE0ZK6y3ymIoIp1w==",
       "dependencies": [
         "@floating-ui/dom",
-        "@milkdown/ctx",
-        "@milkdown/prose",
-        "@milkdown/utils",
+        "@milkdown/ctx@7.17.1",
+        "@milkdown/prose@7.17.1",
+        "@milkdown/utils@7.17.1",
         "@types/lodash-es",
         "lodash-es"
+      ]
+    },
+    "@milkdown/plugin-slash@7.25.0": {
+      "integrity": "sha512-lIIfNv/XCDHsoMpE1Pk3R2zpW2/Bp3TPzBTTtq4310yhqA2+le8RWXdyk0NjvpuhnfLPjMMJ+yBBIm4FunF0oQ==",
+      "dependencies": [
+        "@floating-ui/dom",
+        "@milkdown/ctx@7.25.0",
+        "@milkdown/prose@7.25.0",
+        "@milkdown/utils@7.25.0",
+        "@types/lodash-es",
+        "lodash-es"
+      ]
+    },
+    "@milkdown/plugin-streaming@7.25.0": {
+      "integrity": "sha512-3k6puEvKHvwS59r8rV/xQ3DVzYzffXDrZXRLrbNHZS9ZDTzuK31V5a7er8aLFYZWrUnp/DwhV5nRzHfIY+JTLw==",
+      "dependencies": [
+        "@milkdown/core@7.25.0",
+        "@milkdown/ctx@7.25.0",
+        "@milkdown/plugin-diff",
+        "@milkdown/prose@7.25.0",
+        "@milkdown/utils@7.25.0"
       ]
     },
     "@milkdown/plugin-tooltip@7.17.1": {
       "integrity": "sha512-eJtGQWPEx7kHJrX01hmuj4Xtx7geCShSKDCddo81QPoGwl2W6D2A2FKJ5mGTEBIXjAwf3Mv8GhQ4w7Zf9ooomw==",
       "dependencies": [
         "@floating-ui/dom",
-        "@milkdown/ctx",
-        "@milkdown/prose",
-        "@milkdown/utils",
+        "@milkdown/ctx@7.17.1",
+        "@milkdown/prose@7.17.1",
+        "@milkdown/utils@7.17.1",
+        "@types/lodash-es",
+        "lodash-es"
+      ]
+    },
+    "@milkdown/plugin-tooltip@7.25.0": {
+      "integrity": "sha512-0GkiKafXfaocmAS8Ulop6DrDyxuS3Sldz89teRtAivn/EEBucUgmZAUeEl5v9cDUNBlQDj8Is+gSwDHcgBvZUw==",
+      "dependencies": [
+        "@floating-ui/dom",
+        "@milkdown/ctx@7.25.0",
+        "@milkdown/prose@7.25.0",
+        "@milkdown/utils@7.25.0",
         "@types/lodash-es",
         "lodash-es"
       ]
@@ -717,30 +889,66 @@
     "@milkdown/plugin-trailing@7.17.1": {
       "integrity": "sha512-tbfLAI+xZ6m6oMOpWpc4FMdhsCX9f9iVAJ1mMI+/Lowus8+57/OK1HokkFT3hk9+uUJKld/+skGX5XqhX06HKQ==",
       "dependencies": [
-        "@milkdown/ctx",
-        "@milkdown/prose",
-        "@milkdown/utils"
+        "@milkdown/ctx@7.17.1",
+        "@milkdown/prose@7.17.1",
+        "@milkdown/utils@7.17.1"
+      ]
+    },
+    "@milkdown/plugin-trailing@7.25.0": {
+      "integrity": "sha512-SGC7YS+LooviHQeuHpAlQ20l2anSH4LAMzZW3C7IxSq+t+6aZIUy8G9ezyac0PK+cpFjycfdpACS2Hrj/3oTdQ==",
+      "dependencies": [
+        "@milkdown/ctx@7.25.0",
+        "@milkdown/prose@7.25.0",
+        "@milkdown/utils@7.25.0"
       ]
     },
     "@milkdown/plugin-upload@7.17.1": {
       "integrity": "sha512-pIMF/XcejZgdyLDO0pl//a6CJeBzpOCbBZEyiDc7cnpmtfyEDET8kVYfy5qVKEatenzrEs2c4+0Y0zF6coW6Zg==",
       "dependencies": [
-        "@milkdown/core",
-        "@milkdown/ctx",
-        "@milkdown/exception",
-        "@milkdown/prose",
-        "@milkdown/utils"
+        "@milkdown/core@7.17.1",
+        "@milkdown/ctx@7.17.1",
+        "@milkdown/exception@7.17.1",
+        "@milkdown/prose@7.17.1",
+        "@milkdown/utils@7.17.1"
+      ]
+    },
+    "@milkdown/plugin-upload@7.25.0": {
+      "integrity": "sha512-GDLZ3ciy9ldA6bndy7L6c55agMP3Mmp2kFTwJQOvHil5caIS5oI3wncfi2C0CE4CufBsrDM88kLh+4/VG8Tpww==",
+      "dependencies": [
+        "@milkdown/core@7.25.0",
+        "@milkdown/ctx@7.25.0",
+        "@milkdown/exception@7.25.0",
+        "@milkdown/prose@7.25.0",
+        "@milkdown/utils@7.25.0"
       ]
     },
     "@milkdown/preset-commonmark@7.17.1": {
       "integrity": "sha512-kWiH91tJ1qdzGM3F7Yr6HmsnyLLbwQqpYo2P6QJCkOzWhABOwTx5jQuGwdgKA7qt+wk0TK7AisXSCcbHiwUwfg==",
       "dependencies": [
-        "@milkdown/core",
-        "@milkdown/ctx",
-        "@milkdown/exception",
-        "@milkdown/prose",
-        "@milkdown/transformer",
-        "@milkdown/utils",
+        "@milkdown/core@7.17.1",
+        "@milkdown/ctx@7.17.1",
+        "@milkdown/exception@7.17.1",
+        "@milkdown/prose@7.17.1",
+        "@milkdown/transformer@7.17.1",
+        "@milkdown/utils@7.17.1",
+        "remark-inline-links",
+        "unist-util-visit",
+        "unist-util-visit-parents"
+      ]
+    },
+    "@milkdown/preset-commonmark@7.25.0_micromark@4.0.3": {
+      "integrity": "sha512-FaU52g5cL1QIJmTC8qvZcPp24s/5ss2iLs+jz/bEZep6AAvr5UflZdj9ssFmtehzV6fA4X5Pi/aHUPRu5tbh5A==",
+      "dependencies": [
+        "@milkdown/core@7.25.0",
+        "@milkdown/ctx@7.25.0",
+        "@milkdown/exception@7.25.0",
+        "@milkdown/prose@7.25.0",
+        "@milkdown/transformer@7.25.0",
+        "@milkdown/utils@7.25.0",
+        "mdast-util-from-markdown",
+        "mdast-util-to-markdown",
+        "mdast-util-to-markdown-cjk-friendly",
+        "micromark-extension-cjk-friendly",
         "remark-inline-links",
         "unist-util-visit",
         "unist-util-visit-parents"
@@ -749,13 +957,27 @@
     "@milkdown/preset-gfm@7.17.1": {
       "integrity": "sha512-clHa77NLTbf9FQBbKa1ucMFDUojnIbqeg9edIS9XL1LrByGZXaaLZUvRhCktFHwg9qloF778vX4McW3tLHVgfQ==",
       "dependencies": [
-        "@milkdown/core",
-        "@milkdown/ctx",
-        "@milkdown/exception",
-        "@milkdown/preset-commonmark",
-        "@milkdown/prose",
-        "@milkdown/transformer",
-        "@milkdown/utils",
+        "@milkdown/core@7.17.1",
+        "@milkdown/ctx@7.17.1",
+        "@milkdown/exception@7.17.1",
+        "@milkdown/preset-commonmark@7.17.1",
+        "@milkdown/prose@7.17.1",
+        "@milkdown/transformer@7.17.1",
+        "@milkdown/utils@7.17.1",
+        "prosemirror-safari-ime-span",
+        "remark-gfm"
+      ]
+    },
+    "@milkdown/preset-gfm@7.25.0_micromark@4.0.3": {
+      "integrity": "sha512-TLbKzYpjNuIY38JfY1hVICsLcCmzmjey13FePHWISUrk/YzEHJpW4F8KqWHS3JRcAwwu1cOAcJ52/tZ3cVPjew==",
+      "dependencies": [
+        "@milkdown/core@7.25.0",
+        "@milkdown/ctx@7.25.0",
+        "@milkdown/exception@7.25.0",
+        "@milkdown/preset-commonmark@7.25.0_micromark@4.0.3",
+        "@milkdown/prose@7.25.0",
+        "@milkdown/transformer@7.25.0",
+        "@milkdown/utils@7.25.0",
         "prosemirror-safari-ime-span",
         "remark-gfm"
       ]
@@ -763,7 +985,26 @@
     "@milkdown/prose@7.17.1": {
       "integrity": "sha512-0Kr42QUR1mAh45R7AQPqct5MeGCRWvV4qfQN92a8DpLYIsvi9XpEGAB7m/KUUxYTBCrRN2ZHpcd+p9vhP0tldA==",
       "dependencies": [
-        "@milkdown/exception",
+        "@milkdown/exception@7.17.1",
+        "prosemirror-changeset",
+        "prosemirror-commands",
+        "prosemirror-dropcursor",
+        "prosemirror-gapcursor",
+        "prosemirror-history",
+        "prosemirror-inputrules",
+        "prosemirror-keymap",
+        "prosemirror-model",
+        "prosemirror-schema-list",
+        "prosemirror-state",
+        "prosemirror-tables",
+        "prosemirror-transform",
+        "prosemirror-view"
+      ]
+    },
+    "@milkdown/prose@7.25.0": {
+      "integrity": "sha512-t/jk0oXoUd1rKJg78Ff4GrsdUIVa5eSqNE1oIcgu+g+K1fRSOFQesZoQdpQqR28rOrVfmtcwp9LRecnfDRl5AQ==",
+      "dependencies": [
+        "@milkdown/exception@7.25.0",
         "prosemirror-changeset",
         "prosemirror-commands",
         "prosemirror-dropcursor",
@@ -782,8 +1023,19 @@
     "@milkdown/transformer@7.17.1": {
       "integrity": "sha512-RfKo+v1R0UWlLgpbKSFSTtKc3Hd7RAd0vRLR/d5ku4/5IpOGYplGEUsxF77qVgik6/yiox79R3HqkQNJ5e4/3Q==",
       "dependencies": [
-        "@milkdown/exception",
-        "@milkdown/prose",
+        "@milkdown/exception@7.17.1",
+        "@milkdown/prose@7.17.1",
+        "remark",
+        "unified"
+      ]
+    },
+    "@milkdown/transformer@7.25.0": {
+      "integrity": "sha512-a7E9xbyJxrIgy5cdhhBU70fmGoDgIYkq/Kn7nqoRoISUl0TPOaymDj7DzRgpJgUfQSHaHQDxcTufgPysFBCcYw==",
+      "dependencies": [
+        "@milkdown/exception@7.25.0",
+        "@milkdown/prose@7.25.0",
+        "mdast-util-phrasing",
+        "mdast-util-to-markdown",
         "remark",
         "unified"
       ]
@@ -791,12 +1043,23 @@
     "@milkdown/utils@7.17.1": {
       "integrity": "sha512-QTjbaxv+ZOB4a1BaQULkeJExyIvMnQw69UKf9QoM/E8iY2q1c8kppnN6i6ZeN9ZkCh4lXu+r7w/LH6zSFXrsdA==",
       "dependencies": [
-        "@milkdown/core",
-        "@milkdown/ctx",
-        "@milkdown/exception",
-        "@milkdown/prose",
-        "@milkdown/transformer",
+        "@milkdown/core@7.17.1",
+        "@milkdown/ctx@7.17.1",
+        "@milkdown/exception@7.17.1",
+        "@milkdown/prose@7.17.1",
+        "@milkdown/transformer@7.17.1",
         "nanoid@5.1.16"
+      ]
+    },
+    "@milkdown/utils@7.25.0": {
+      "integrity": "sha512-UQah/FXjx0WYyFfY+Oehfy0P6CIQxahe/4eP7CG/Owm1F3Y139aYpj8Zrp58cvpGhjdSa4M2s4NUn+k7GQQAPw==",
+      "dependencies": [
+        "@milkdown/core@7.25.0",
+        "@milkdown/ctx@7.25.0",
+        "@milkdown/exception@7.25.0",
+        "@milkdown/prose@7.25.0",
+        "@milkdown/transformer@7.25.0",
+        "nanoid@6.0.2"
       ]
     },
     "@ocavue/utils@1.13.0": {
@@ -1279,6 +1542,9 @@
       "os": ["darwin"],
       "scripts": true
     },
+    "get-east-asian-width@1.7.0": {
+      "integrity": "sha512-XjH1AECxf0giL2V1aU8vKyRR2ppRUb5c0EvT7zuJTokQ74bNo52zOtghqdWIqrhUD79fo3x0WfKZdOqxF6LG1Q=="
+    },
     "graceful-fs@4.2.12": {
       "integrity": "sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw=="
     },
@@ -1563,6 +1829,16 @@
         "unist-util-is"
       ]
     },
+    "mdast-util-to-markdown-cjk-friendly@1.0.2": {
+      "integrity": "sha512-1HCuZwTxQX3WfaNFk8PDb/VW8Ulvzn+nHD+W79Q9k5NXUSkGXH9Zv3eMJ4VI7GjZIz4Ff7WbruEFgMUaPmRJ8g==",
+      "dependencies": [
+        "mdast-util-to-markdown",
+        "micromark-extension-cjk-friendly-util",
+        "micromark-util-character",
+        "micromark-util-classify-character",
+        "micromark-util-html-tag-name"
+      ]
+    },
     "mdast-util-to-markdown@2.2.6": {
       "integrity": "sha512-GDbyC4afP2aT/HEji0xCZw2EC3rx38tYMXPPM9nMPEVd9VF1876GjqxxIgne6IwrmywDRbMv4p1+uBNrmmAROA==",
       "dependencies": [
@@ -1608,6 +1884,25 @@
         "micromark-util-subtokenize",
         "micromark-util-symbol",
         "micromark-util-types"
+      ]
+    },
+    "micromark-extension-cjk-friendly-util@3.0.1": {
+      "integrity": "sha512-GcbXqTTHOsiZHyF753oIddP/J2eH8j9zpyQPhkof6B2JNxfEJabnQqxbCgzJNuNes0Y2jTNJ3LiYPSXr6eJA8w==",
+      "dependencies": [
+        "get-east-asian-width",
+        "micromark-util-character",
+        "micromark-util-symbol"
+      ]
+    },
+    "micromark-extension-cjk-friendly@2.0.2_micromark@4.0.3": {
+      "integrity": "sha512-/BqZNCkDWg3Hj9zEEcRitZ5uMF3X78qmBFuP17oAjnVDZ0+H1GHiDKMJZDpJsXasCHEn/kzl6QHozUiWgCHtPQ==",
+      "dependencies": [
+        "devlop",
+        "micromark",
+        "micromark-extension-cjk-friendly-util",
+        "micromark-util-chunked",
+        "micromark-util-resolve-all",
+        "micromark-util-symbol"
       ]
     },
     "micromark-extension-gfm-autolink-literal@2.1.0": {
@@ -1862,6 +2157,10 @@
     },
     "nanoid@5.1.16": {
       "integrity": "sha512-kVrnsrJqMR8+oLJnGEmSWw9BivK5mt7H3FZatVRjrc5wGqFYuBxX1yG7+A7Gi5AefkX6t/oCkizcQgpu0cY1dQ==",
+      "bin": true
+    },
+    "nanoid@6.0.2": {
+      "integrity": "sha512-hIvVOb9Qr1p/9CNNLOe0OlWvgx/ziTsVwKN/GDSsuArN2K0wDiafP3s0SWmsm7o2BdnyS8Z9Z64NFBUbn6ziBg==",
       "bin": true
     },
     "napi-windows-process-start-time@0.1.0": {
@@ -2284,7 +2583,7 @@
       "npm:@docsearch/css@5",
       "npm:@docsearch/js@^5.2.0",
       "npm:@milkdown/crepe@7.17.1",
-      "npm:@milkdown/kit@7.17.1",
+      "npm:@milkdown/kit@7.25.0",
       "npm:@tailwindcss/typography@~0.5.20",
       "npm:@tailwindcss/vite@^4.3.5",
       "npm:hash-wasm@^4.13.0",
