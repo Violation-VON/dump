@@ -13,7 +13,7 @@
     "npm:katex@~0.19.1": "0.19.1",
     "npm:markdown-it@^15.0.3": "15.0.3",
     "npm:mustache@^4.2.0": "4.2.0",
-    "npm:sanitize-html@^2.18.2": "2.18.2",
+    "npm:sanitize-html@^2.19.0": "2.19.0",
     "npm:shiki@^4.6.1": "4.6.1",
     "npm:tailwindcss@^4.3.5": "4.3.5",
     "npm:vite@^8.4.2": "8.4.2"
@@ -1480,8 +1480,8 @@
       ],
       "bin": true
     },
-    "launder@1.7.2": {
-      "integrity": "sha512-DLg3HPnHUfBi5/MxMLmJD12dmlMpFEC2HgMW6vkZ/9JR0RU00kXoRGvDxAvFmdO0o610OA77i4FgNTLucmhDVg==",
+    "launder@1.7.3": {
+      "integrity": "sha512-kE4KCI7mOKfeDxgKVX6UqQPvl23sh2cUNiLi6L/9pmUvYn7TzyjahFfzcVWKhasGk/qU93fXmUZCU0Bg3kYYWw==",
       "dependencies": [
         "dayjs"
       ]
@@ -2096,9 +2096,6 @@
         "tslib"
       ]
     },
-    "parse-srcset@1.0.2": {
-      "integrity": "sha512-/2qh0lav6CmI15FzA3i/2Bzk2zCgQhGMkvhOhKNcBVQ1ldgpbfiNTVslmooUmWJcADi1f1kIeynbDRVzNlfR6Q=="
-    },
     "pascal-case@3.1.2": {
       "integrity": "sha512-uWlGT3YSnK9x3BQJaOdcZwrnV6hPpd8jFH1/ucpiLRPh/2zCVJKS19E4GvYHvaCcACn3foXZ0cLB9Wrx1KGe5g==",
       "dependencies": [
@@ -2353,14 +2350,13 @@
     "rope-sequence@1.3.4": {
       "integrity": "sha512-UT5EDe2cu2E/6O4igUr5PSFs23nvvukicWHx6GnOPlHAiiYbzNuCRQCuiUdHJQcqKalLKlrYJnjY0ySGsXNQXQ=="
     },
-    "sanitize-html@2.18.2": {
-      "integrity": "sha512-LTQVNHBeKB5qIae9x2J2Fw68ORnES++8vzYaG7DFT8P4GVCJFeHffHnRUzf5Mrxfx+4GweIvMRqkBPHHodaVNg==",
+    "sanitize-html@2.19.0": {
+      "integrity": "sha512-CUjy2wAlFkmPZ3R3oXDHBlKi6wRjvxnA8eb/uoU3Z78t3q+9MQfTS9EjcFZZ/J6ezHcP2ckGsngneYzCcwuh3Q==",
       "dependencies": [
         "escape-string-regexp@4.0.0",
         "htmlparser2",
         "is-plain-object",
         "launder",
-        "parse-srcset",
         "postcss"
       ]
     },
@@ -2553,7 +2549,7 @@
       "npm:katex@~0.19.1",
       "npm:markdown-it@^15.0.3",
       "npm:mustache@^4.2.0",
-      "npm:sanitize-html@^2.18.2",
+      "npm:sanitize-html@^2.19.0",
       "npm:shiki@^4.6.1",
       "npm:tailwindcss@^4.3.5",
       "npm:vite@^8.4.2"
