@@ -26,7 +26,7 @@
     "katex": "npm:katex@^0.19.1",
     "markdown-it": "npm:markdown-it@^15.0.3",
     "mustache": "npm:mustache@^4.2.0",
-    "sanitize-html": "npm:sanitize-html@^2.18.2",
+    "sanitize-html": "npm:sanitize-html@^2.19.0",
     "@milkdown/crepe": "npm:@milkdown/crepe@7.25.0",
     "@milkdown/crepe/builder": "npm:@milkdown/crepe@7.25.0/builder",
     "@milkdown/crepe/feature/block-edit": "npm:@milkdown/crepe@7.25.0/feature/block-edit",
