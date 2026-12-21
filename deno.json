@@ -24,7 +24,7 @@
     "hash-wasm": "npm:hash-wasm@^4.13.0",
     "html-minifier-terser": "npm:html-minifier-terser@^7.2.0",
     "katex": "npm:katex@^0.19.1",
-    "markdown-it": "npm:markdown-it@^15.0.3",
+    "markdown-it": "npm:markdown-it@^15.1.0",
     "mustache": "npm:mustache@^4.2.0",
     "sanitize-html": "npm:sanitize-html@^2.19.0",
     "@milkdown/crepe": "npm:@milkdown/crepe@7.25.0",

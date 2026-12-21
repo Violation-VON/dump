@@ -3,7 +3,7 @@
   "specifiers": {
     "npm:@docsearch/css@^5.2.0": "5.2.0",
     "npm:@docsearch/js@^5.2.0": "5.2.0",
-    "npm:@mdit/plugin-tex@^1.3.0": "1.3.0_markdown-it@15.0.3",
+    "npm:@mdit/plugin-tex@^1.3.0": "1.3.0_markdown-it@15.2.0",
     "npm:@milkdown/crepe@7.25.0": "7.25.0_micromark@4.0.3",
     "npm:@milkdown/kit@7.25.0": "7.25.0_@codemirror+language@6.13.1_@codemirror+state@6.7.6_@codemirror+view@6.44.3_micromark@4.0.3",
     "npm:@tailwindcss/typography@~0.5.20": "0.5.20_tailwindcss@4.3.5",
@@ -11,7 +11,7 @@
     "npm:hash-wasm@^4.13.0": "4.13.0",
     "npm:html-minifier-terser@^7.2.0": "7.2.0",
     "npm:katex@~0.19.1": "0.19.1",
-    "npm:markdown-it@^15.0.3": "15.0.3",
+    "npm:markdown-it@^15.1.0": "15.2.0",
     "npm:mustache@^4.2.0": "4.2.0",
     "npm:sanitize-html@^2.19.0": "2.19.0",
     "npm:shiki@^4.6.1": "4.6.1",
@@ -548,7 +548,7 @@
     "@marijn/find-cluster-break@1.0.4": {
       "integrity": "sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ=="
     },
-    "@mdit/helper@1.2.1_markdown-it@15.0.3": {
+    "@mdit/helper@1.2.1_markdown-it@15.2.0": {
       "integrity": "sha512-OS++ECXryTqYD3IQFngmYI5Eag8ZftewAmsFnZ8EqBV+YpoTNVFubb9fFgQDkxdNdDT/oh5wtEzcj1Tu1/BLSQ==",
       "dependencies": [
         "markdown-it"
@@ -557,7 +557,7 @@
         "markdown-it"
       ]
     },
-    "@mdit/plugin-tex@1.3.0_markdown-it@15.0.3": {
+    "@mdit/plugin-tex@1.3.0_markdown-it@15.2.0": {
       "integrity": "sha512-M/m0WQkdF4Kl7Ld5hxn6h5t3hSycMgQpgePjh4FCFcJz2Guowly9dW2kRjYly1H97XAun9gA96UpQum7ncAw4w==",
       "dependencies": [
         "@mdit/helper",
@@ -1560,8 +1560,8 @@
         "lightningcss-win32-x64-msvc"
       ]
     },
-    "linkify-it@6.1.0": {
-      "integrity": "sha512-wJ/TwpSDTLepCrQoYWYIExIKg5Zchex2Nn5yk2mFnB+6PtdkHtyLx742md9csRjjOnGkKIS/RrbY7l8D6gT9Vw==",
+    "linkify-it@6.1.2": {
+      "integrity": "sha512-cSnsAHdN6l53Dnq8OWZhivjOtShE/c39QDt891RYmA8KLN9Wt8szHE63V8Z7b2tTADnFnp5/i/Y07DHRzEUnTQ==",
       "dependencies": [
         "uc.micro"
       ]
@@ -1590,8 +1590,8 @@
         "@jridgewell/sourcemap-codec"
       ]
     },
-    "markdown-it@15.0.3": {
-      "integrity": "sha512-+Az7Ojz3iRGu8KYMvJ6xVhvrxP3eE+vEtJX75Ow88XBpcQNV/0lGX5ZynIIBftREo4DC2jsveAMDaeltmm8QvQ==",
+    "markdown-it@15.2.0": {
+      "integrity": "sha512-VNZbudCJJe79woBxhGjMtsUuJ3tyh+G7hG0HQRv5QpXx0CgoprqUuGsgeFPF5SjDe1IREN5OchFqx9YWVLk3NQ==",
       "dependencies": [
         "argparse",
         "entities@8.1.0",
@@ -2547,7 +2547,7 @@
       "npm:hash-wasm@^4.13.0",
       "npm:html-minifier-terser@^7.2.0",
       "npm:katex@~0.19.1",
-      "npm:markdown-it@^15.0.3",
+      "npm:markdown-it@^15.1.0",
       "npm:mustache@^4.2.0",
       "npm:sanitize-html@^2.19.0",
       "npm:shiki@^4.6.1",
