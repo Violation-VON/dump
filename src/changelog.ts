@@ -55,6 +55,8 @@ function rememberVersion(version: string) {
   }
 }
 
+let canonicalNofollow: boolean | undefined;
+
 function refreshVersionLink() {
   const link = document.querySelector<HTMLAnchorElement>("#server-version");
   if (!link) return;
@@ -71,6 +73,9 @@ function refreshVersionLink() {
     url.searchParams.set("to", current);
   }
   link.href = url.href;
+  canonicalNofollow ??= link.relList.contains("nofollow");
+  if (unread || canonicalNofollow) link.relList.add("nofollow");
+  else link.removeAttribute("rel");
   const indicator = link.querySelector<HTMLElement>("#changelog-unread");
   if (indicator) indicator.hidden = !unread;
   if (unread) {

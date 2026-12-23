@@ -1,0 +1,7 @@
+# Root-relative URL patterns; last matching rule wins.
+# * matches within a path segment, ** across segments, ? a single character.
+/**
+!/
+!/changes
+!/Script/TheIsle
+!/Script/TheIsle/**

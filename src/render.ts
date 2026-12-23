@@ -40,7 +40,6 @@ export type Icon = "C" | "S" | "P" | "E";
 export interface Page {
   title: string;
   description: string;
-  indexable: boolean;
   icon: Icon;
   crumbs: [name: string, url: string][];
   card: string | null;
@@ -194,7 +193,7 @@ export class Renderer {
     if (!transition) return "";
     return `<a class="${LINK_DECORATION} ${FOCUS}" title="${
       esc(`${label} ${transition.to}`)
-    }" href="${esc(lastChangeUrl(transition, path, member))}">${
+    }" href="${esc(lastChangeUrl(transition, path, member))}" rel="nofollow">${
       esc(transition.to)
     }</a>`;
   }
@@ -259,7 +258,6 @@ export class Renderer {
       title: "",
       description:
         `Reference for The Isle: Evrima’s dedicated server, covering Unreal Engine classes, structs, enums, fields, and methods extracted using UE4SS.`,
-      indexable: true,
       icon: "E",
       crumbs: [],
       card: cardFrame(
@@ -330,7 +328,6 @@ export class Renderer {
     return {
       title: "Page not found",
       description: "",
-      indexable: false,
       icon: "E",
       crumbs: [],
       card: null,
@@ -356,7 +353,6 @@ export class Renderer {
         : `Classes, structs, and enums in the ${
           label(pkg)
         } package of ${this.game}.`,
-      indexable: true,
       icon: "P",
       crumbs: [[this.name, ""], [label(pkg), pkgUrl(pkg)]],
       card: this.card("P", "Package", label(pkg), "", "", [
@@ -610,9 +606,6 @@ export class Renderer {
         : `Reference for the ${c.name} ${kind}${pkg ? ` in ${pkg}` : ""}${
           parent ? `, extending ${parent.name}` : ""
         }, as exposed by ${this.game}.`,
-      indexable: !!description?.html ||
-        mm.properties.length + mm.functions.length + (mm.names?.length ?? 0) >
-          0,
       icon: KINDS[c.kind].letter,
       crumbs: [
         [this.name, ""],

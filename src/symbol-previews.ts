@@ -86,6 +86,7 @@ export class SymbolPreviewTable {
 export function embedSymbolPreviews(
   html: string,
   resolve: (href: string) => SymbolPreview | undefined,
+  nofollow?: (href: string) => boolean,
 ): string {
   const table = new SymbolPreviewTable();
   const anchors = html.replace(
@@ -97,7 +98,6 @@ export function embedSymbolPreviews(
         ),
       ];
       const marker = attrs.find((attr) => attr[1] === "data-symbol-preview");
-      if (!marker) return tag;
       const hrefAttr = attrs.find((attr) => attr[1] === "href");
       // typeUrl percent-encodes HTML delimiters; ampersands are HTML-escaped.
       const href = (hrefAttr?.[2] ?? hrefAttr?.[3] ?? hrefAttr?.[4] ?? "")
@@ -105,9 +105,20 @@ export function embedSymbolPreviews(
           /&(?:amp|apos|#39|#x27);/g,
           (entity) => entity === "&amp;" ? "&" : "'",
         );
-      const attribute = table.attribute(href, resolve(href));
-      return tag.slice(0, marker.index) + attribute +
-        tag.slice(marker.index + marker[0].length);
+      let result = marker
+        ? tag.slice(0, marker.index) + table.attribute(href, resolve(href)) +
+          tag.slice(marker.index + marker[0].length)
+        : tag;
+      if (hrefAttr && nofollow?.(href)) {
+        const rel = attrs.find((attr) => attr[1] === "rel");
+        const value = rel?.[2] ?? rel?.[3] ?? rel?.[4] ?? "";
+        if (!value.toLowerCase().split(/\s+/).includes("nofollow")) {
+          result = rel
+            ? result.replace(rel[0], () => ' rel="' + value.replaceAll('"', "&quot;") + ' nofollow"')
+            : result.slice(0, -1) + ' rel="nofollow">';
+        }
+      }
+      return result;
     },
   );
   return table.append(anchors);

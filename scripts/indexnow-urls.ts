@@ -1,5 +1,5 @@
 import type { History } from "../src/changes.ts";
-import { pkgUrl, typeUrl, wikiPageTitle } from "../src/shared.ts";
+import { esc, pkgUrl, typeUrl, wikiPageTitle } from "../src/shared.ts";
 import { KINDS, type Meta } from "../src/types.ts";
 
 export function versionPaths(
@@ -49,6 +49,29 @@ export function absoluteUrls(paths: string[], siteUrl: string): string[] {
   return [...new Set(paths.map((path) => `${site.origin}/${path}`))].sort();
 }
 
+// Both callers generate the site before collecting URLs. Use its sitemap
+// rather than re-evaluating the indexing policy or querying production.
+async function indexableUrls(urls: string[]): Promise<string[]> {
+  if (!urls.length) return [];
+  const pending = new Map(urls.map((url) => [esc(url), url]));
+  const result: string[] = [];
+  const index = await Deno.readTextFile("dist/sitemap.xml");
+  for (const [, file] of index.matchAll(
+    /<sitemap><loc>[^<]+\/(sitemap-[0-9]+\.xml)<\/loc><\/sitemap>/g,
+  )) {
+    const xml = await Deno.readTextFile("dist/" + file);
+    for (const [, loc] of xml.matchAll(/<url><loc>([^<]+)<\/loc><\/url>/g)) {
+      const url = pending.get(loc);
+      if (url !== undefined) {
+        result.push(url);
+        pending.delete(loc);
+      }
+    }
+    if (!pending.size) break;
+  }
+  return result.sort();
+}
+
 if (import.meta.main) {
   let paths: string[];
   const [mode, previous] = Deno.args;
@@ -69,6 +92,8 @@ if (import.meta.main) {
       "Usage: deno task indexnow:urls version <previous-version> | wiki < changed-files",
     );
   }
-  const urls = absoluteUrls(paths, Deno.env.get("SITE_URL") ?? "");
+  const urls = await indexableUrls(
+    absoluteUrls(paths, Deno.env.get("SITE_URL") ?? ""),
+  );
   if (urls.length) console.log(urls.join("\n"));
 }

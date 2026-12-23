@@ -310,7 +310,7 @@ function typeLink(
 ): string {
   return `<a class="${LINK}" href="${
     esc(links.href({ pkg: packageOf(path), path }))
-  }" data-change-action="type" data-value="${esc(path)}">${esc(label)}</a>`;
+  }" rel="nofollow" data-change-action="type" data-value="${esc(path)}">${esc(label)}</a>`;
 }
 
 function declaration(value: string, links: ReferenceLinks): string {
@@ -504,7 +504,7 @@ function indexButton(
     : { pkg: action === "package" ? value : null, path: null };
   return `<a href="${
     esc(links.href(selection))
-  }" class="${style} cursor-pointer text-left" data-change-action="${action}" data-value="${
+  }" rel="nofollow" class="${style} cursor-pointer text-left" data-change-action="${action}" data-value="${
     esc(value)
   }">${content}</a>`;
 }
@@ -647,7 +647,7 @@ function searchResults(
           esc(member.category)
         }</td><td class="${CELL}"><a class="${style} font-bold" href="${
           esc(href)
-        }" data-change-action="type" data-value="${
+        }" rel="nofollow" data-change-action="type" data-value="${
           esc(type.path)
         }" data-anchor="${
           esc(anchor)
@@ -749,7 +749,7 @@ function memberRows(
   const nameHtml = changedName(member);
   const anchor = `<a class="${MEMBER}" href="${
     esc(links.href({ pkg: packageOf(path), path }, id))
-  }" data-change-action="member" data-value="${esc(id)}">${nameHtml}</a>`;
+  }" rel="nofollow" data-change-action="member" data-value="${esc(id)}">${nameHtml}</a>`;
   const row = `<tr id="${
     esc(id)
   }" data-changelog-member${alias} class="${MEMBER_ROW}${
@@ -1218,6 +1218,5 @@ export function changesPage(
     crumbs: [[name, ""], ["Changelog", "changes"]],
     icon: "E",
     card: socialCard(name, currentVersion, change),
-    indexable: true,
   };
 }

@@ -9,7 +9,7 @@ import {
   requireCurrent,
 } from "../src/changes.ts";
 import { changesPage } from "../src/render-changes.ts";
-import { esc, pkgUrl, typeUrl } from "../src/shared.ts";
+import { esc, pkgUrl, STATIC_PAGE_URLS, typeUrl } from "../src/shared.ts";
 import { OUTLINE_BUTTON } from "../src/reference-style.ts";
 import {
   KINDS,
@@ -25,6 +25,7 @@ import {
   type SearchPreviewIndex,
 } from "../src/symbol-previews.ts";
 import { write as writeFile } from "./write.ts";
+import { indexingPolicy } from "../src/indexing.ts";
 
 const DATA = "src/data";
 const OUT = "dist";
@@ -87,6 +88,18 @@ const site = new Renderer(
   packageDocs,
   typeDocs,
   memberDocs,
+);
+const indexing = indexingPolicy(
+  await Deno.readTextFile(".indexignore"),
+  meta,
+  members,
+  typeDocs,
+  siteUrl,
+);
+const indexedTemplate = embedSymbolPreviews(
+  template,
+  () => undefined,
+  (href) => indexing.nofollow(href, null),
 );
 const current = new Set(site.types.map((type) => type.path));
 const currentParents = Object.fromEntries(site.types.flatMap((type) => {
@@ -154,11 +167,11 @@ function editable(page: Page, title: string, pkg: string, path?: string): Page {
 }
 
 function* pages(): Generator<Entry> {
-  yield { file: "index.html", url: "", page: site.home() };
+  yield { file: "index.html", url: STATIC_PAGE_URLS.home, page: site.home() };
   yield { file: "404.html", url: null, page: site.notFound() };
   yield {
     file: "changes.html",
-    url: "changes",
+    url: STATIC_PAGE_URLS.changes,
     page: changesPage(
       history,
       NAME,
@@ -243,16 +256,17 @@ let skipped = 0;
 let chars = 0;
 let batch: Promise<void>[] = [];
 for (const { file, url, page } of pages()) {
+  const indexable = indexing.isIndexable(url);
   const cardUrl = page.card && url !== null
     ? `assets/og/${url}-${await assetHash(page.card)}.svg`
     : "";
-  const html = Mustache.render(template, {
+  const html = Mustache.render(indexedTemplate, {
     ...stamp,
     name: NAME,
     title: page.title ? `${page.title} · ${NAME}` : NAME,
     description: page.description,
     canonical: siteUrl && url !== null ? `${siteUrl}/${url}` : "",
-    noindex: !page.indexable,
+    noindex: !indexable,
     icon: { [page.icon.toLowerCase()]: true },
     image: siteUrl && cardUrl
       ? `https://wsrv.nl/?url=${
@@ -261,13 +275,17 @@ for (const { file, url, page } of pages()) {
       : "",
     jsonld: breadcrumbs(page.crumbs),
     searchUrl,
-    main: embedSymbolPreviews(page.main, (href) => previews.get(href)),
+    main: embedSymbolPreviews(
+      page.main,
+      (href) => previews.get(href),
+      (href) => indexing.nofollow(href, url),
+    ),
   });
   if (page.card && cardUrl) {
     batch.push(write(decodeURIComponent(cardUrl), page.card));
   }
   if (url !== null) {
-    if (page.indexable) urls.push(`${siteUrl}/${url}`);
+    if (indexable) urls.push(`${siteUrl}/${url}`);
     else skipped++;
   }
   count++;

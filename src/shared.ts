@@ -18,6 +18,8 @@ export const typeUrl = (path: string, id?: string) =>
 
 export const pkgUrl = (p: string) => ePath(p);
 
+export const STATIC_PAGE_URLS = { home: "", changes: "changes" } as const;
+
 export function wikiPageTitle(kind: string, path: string): string {
   return `${kind}-${path.replace(/^\//, "").replaceAll("/", ".")}`;
 }
